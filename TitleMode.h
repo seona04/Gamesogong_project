@@ -11,6 +11,14 @@ enum class TitleAction
     Quit
 };
 
+enum class GameSeason
+{
+    Spring,
+    Summer,
+    Autumn,
+    Winter
+};
+
 class TitleMode
 {
 public:
@@ -19,15 +27,19 @@ public:
     void HandleMouseMove(int clientX, int clientY, int clientWidth, int clientHeight);
     TitleAction HandleMouseClick(int clientX, int clientY, int clientWidth, int clientHeight);
     bool IsPointerOnControl() const { return pointerOnControl_; }
+    GameSeason GetSelectedSeason() const { return selectedSeason_; }
 
 private:
     float elapsedSeconds_ = 0.0f;
     float noticeSeconds_ = 0.0f;
     int hoverControl_ = 0;
     bool settingsOpen_ = false;
+    bool seasonSelectionOpen_ = false;
     bool musicEnabled_ = true;
     bool effectsEnabled_ = true;
     bool pointerOnControl_ = false;
+    GameSeason selectedSeason_ = GameSeason::Spring;
+    GameSeason previewSeason_ = GameSeason::Spring;
 
     int ControlAt(int x, int y) const;
     bool ToCanvas(int clientX, int clientY, int clientWidth, int clientHeight, int& canvasX, int& canvasY) const;

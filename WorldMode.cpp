@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <iterator>
+#include <string>
 
 namespace
 {
@@ -224,6 +226,111 @@ namespace
         {700,980,0,3},
         {1130,1800,2,1},{2840,1030,2,1}
     };
+
+    constexpr std::uint32_t kSeasonSaveMagic=0x4D42534Cu;
+    constexpr std::uint32_t kSeasonSaveVersion=1u;
+
+    struct SeasonSaveRecord
+    {
+        std::uint32_t magic=kSeasonSaveMagic;
+        std::uint32_t version=kSeasonSaveVersion;
+        std::uint32_t byteSize=0;
+        int season=0;
+        float elapsedSeconds=0.0f;
+        float fishingTimer=0.0f;
+        float fishProgress=0.0f;
+        float lineTension=0.0f;
+        float fightSurgeTimer=0.0f;
+        float fightSurgeSeconds=0.0f;
+        float fishingClickPulse=0.0f;
+        int playerX=0;
+        int playerY=0;
+        int bobberX=0;
+        int bobberY=0;
+        int fishCount=0;
+        int fishSaleValue=0;
+        int lastFishRarity=0;
+        int rodUpgradeLevel=0;
+        int gold=0;
+        int objectiveStep=0;
+        int rareFishBonus=0;
+        int rareBuffCatches=0;
+        int fishingState=0;
+        int fishingZone=0;
+        int lastFishZone=0;
+        int activeBuildingId=0;
+        std::uint32_t fishRngState=0;
+        std::uint8_t flags=0;
+        int fruitCounts[12]{};
+        std::uint8_t fruitHarvested[kFruitPatchCount]{};
+        int decorOwned[kHomeDecorItemCount]{};
+        HouseInteriorMode::Snapshot houseState{};
+        NpcInteriorMode::Snapshot naruState{};
+        NpcInteriorMode::Snapshot haeonState{};
+        NpcInteriorMode::Snapshot dalsuState{};
+    };
+
+    std::wstring SeasonSavePath(GameSeason season)
+    {
+        wchar_t localData[MAX_PATH]{};
+        DWORD length=GetEnvironmentVariableW(L"LOCALAPPDATA",localData,MAX_PATH);
+        if(length==0 || length>=MAX_PATH)
+            return {};
+        std::wstring directory(localData);
+        directory+=L"\\Gamesogong";
+        if(!CreateDirectoryW(directory.c_str(),nullptr) && GetLastError()!=ERROR_ALREADY_EXISTS)
+            return {};
+        const wchar_t* seasonName=season==GameSeason::Spring?L"spring":
+            (season==GameSeason::Summer?L"summer":
+                (season==GameSeason::Autumn?L"autumn":L"winter"));
+        return directory+L"\\season_"+seasonName+L".sav";
+    }
+
+    bool WriteSeasonSave(const SeasonSaveRecord& record,GameSeason season)
+    {
+        const std::wstring path=SeasonSavePath(season);
+        if(path.empty()) return false;
+        const std::wstring tempPath=path+L".tmp";
+        HANDLE file=CreateFileW(tempPath.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,
+            FILE_ATTRIBUTE_NORMAL,nullptr);
+        if(file==INVALID_HANDLE_VALUE) return false;
+        DWORD written=0;
+        const bool wrote=WriteFile(file,&record,static_cast<DWORD>(sizeof(record)),&written,nullptr) &&
+            written==sizeof(record) && FlushFileBuffers(file);
+        CloseHandle(file);
+        if(!wrote)
+        {
+            DeleteFileW(tempPath.c_str());
+            return false;
+        }
+        if(!MoveFileExW(tempPath.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))
+        {
+            DeleteFileW(tempPath.c_str());
+            return false;
+        }
+        return true;
+    }
+
+    bool ReadSeasonSave(SeasonSaveRecord& record,GameSeason season)
+    {
+        const std::wstring path=SeasonSavePath(season);
+        if(path.empty()) return false;
+        HANDLE file=CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL,nullptr);
+        if(file==INVALID_HANDLE_VALUE) return false;
+        LARGE_INTEGER fileSize{};
+        if(!GetFileSizeEx(file,&fileSize) || fileSize.QuadPart!=sizeof(record))
+        {
+            CloseHandle(file);
+            return false;
+        }
+        DWORD read=0;
+        const bool readOk=ReadFile(file,&record,static_cast<DWORD>(sizeof(record)),&read,nullptr) &&
+            read==sizeof(record);
+        CloseHandle(file);
+        return readOk && record.magic==kSeasonSaveMagic && record.version==kSeasonSaveVersion &&
+            record.byteSize==sizeof(record) && record.season==static_cast<int>(season);
+    }
 
     int SeasonIndex(GameSeason season)
     {
@@ -2119,7 +2226,7 @@ namespace
         }
     }
 
-    void DrawPause(HDC dc)
+    void DrawPause(HDC dc,bool saveFailed)
     {
         DrawOrnatePanel(dc,RECT{378,175,902,537},C(43,60,54),C(231,190,125));
         RECT title{ 424, 205, 862, 266 };
@@ -2128,11 +2235,15 @@ namespace
         RECT controls{ 423, 283, 865, 359 };
         Text(dc, L"WASD  이동\n마우스  낚시와 건물 입장\nTAB  인벤토리", controls, 18, FW_NORMAL,
             C(224, 222, 190), DT_LEFT | DT_WORDBREAK | DT_CENTER);
-        RoundBox(dc,492,417,803,481,C(107,83,52),C(229,190,128),12,2);
-        RECT resume{ 501, 420, 794, 478 };
-        Text(dc, L"계속하기", resume, 22, FW_BOLD, C(255, 233, 188), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
-        RECT hint{ 413, 484, 873, 511 };
-        Text(dc, L"E 키를 다시 누르면 돌아갑니다.", hint, 14, FW_NORMAL, C(190, 200, 171), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        RoundBox(dc,421,417,627,481,C(107,83,52),C(229,190,128),12,2);
+        RECT resume{ 428, 420, 620, 478 };
+        Text(dc, L"계속하기", resume, 19, FW_BOLD, C(255, 233, 188), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        RoundBox(dc,653,417,859,481,C(86,66,48),C(229,190,128),12,2);
+        RECT returnButton{ 659, 420, 853, 478 };
+        Text(dc, L"타이틀로 돌아가기", returnButton, 16, FW_BOLD, C(255, 233, 188), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        RECT hint{ 398, 484, 883, 511 };
+        Text(dc, saveFailed?L"저장하지 못했어요. 다시 눌러 저장을 시도하세요.":L"진행 상황은 계절별로 저장됩니다.",
+            hint, 14, FW_NORMAL, saveFailed?C(255,190,151):C(190,200,171), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
     }
 }
 
@@ -2143,6 +2254,13 @@ void WorldMode::Begin(GameSeason season)
     haeonShop_.Close();
     dalsuHouse_.Close();
     season_ = season;
+    autosaveSeconds_=0.0f;
+    activeBuildingId_=0;
+    hasCaughtFish_=false;
+    lastFishZone_=WaterZone::None;
+    sessionStarted_=false;
+    returnToTitleRequested_=false;
+    titleSaveFailed_=false;
     elapsedSeconds_ = 0.0f;
     fishingTimer_ = 0.0f;
     toastSeconds_ = 5.5f;
@@ -2162,6 +2280,8 @@ void WorldMode::Begin(GameSeason season)
     fishCount_ = 0;
     fishSaleValue_ = 0;
     lastFishRarity_ = 0;
+    lastFishZone_=WaterZone::None;
+    hasCaughtFish_=false;
     rodUpgradeLevel_ = 0;
     for (int& count : fruitCounts_)
         count = 0;
@@ -2189,6 +2309,7 @@ void WorldMode::Begin(GameSeason season)
     rodUpgradeOpen_ = false;
     insideHome_ = false;
     insideNpcBuilding_ = false;
+    activeBuildingId_=0;
     mapOpen_ = false;
     pointerOnControl_ = false;
     dialogueAfterSale_ = false;
@@ -2197,10 +2318,153 @@ void WorldMode::Begin(GameSeason season)
     dialogueNpc_ = Npc::None;
     ClearInput();
     UpdateCamera();
+    sessionStarted_=true;
+    if(LoadSeasonProgress())
+    {
+        toastText_=L"이 계절의 저장된 여정을 이어갑니다.";
+        toastSeconds_=4.5f;
+    }
+}
+
+bool WorldMode::SaveProgress() const
+{
+    if(!sessionStarted_)
+        return false;
+    SeasonSaveRecord record{};
+    record.byteSize=static_cast<std::uint32_t>(sizeof(record));
+    record.season=static_cast<int>(season_);
+    record.elapsedSeconds=elapsedSeconds_;
+    record.fishingTimer=fishingTimer_;
+    record.fishProgress=fishProgress_;
+    record.lineTension=lineTension_;
+    record.fightSurgeTimer=fightSurgeTimer_;
+    record.fightSurgeSeconds=fightSurgeSeconds_;
+    record.fishingClickPulse=fishingClickPulse_;
+    record.playerX=playerX_;
+    record.playerY=playerY_;
+    record.bobberX=bobberX_;
+    record.bobberY=bobberY_;
+    record.fishCount=fishCount_;
+    record.fishSaleValue=fishSaleValue_;
+    record.lastFishRarity=lastFishRarity_;
+    record.rodUpgradeLevel=rodUpgradeLevel_;
+    record.gold=gold_;
+    record.objectiveStep=objectiveStep_;
+    record.rareFishBonus=rareFishBonus_;
+    record.rareBuffCatches=rareBuffCatches_;
+    record.fishingState=static_cast<int>(fishingState_);
+    record.fishingZone=static_cast<int>(fishingZone_);
+    record.lastFishZone=static_cast<int>(lastFishZone_);
+    record.activeBuildingId=insideNpcBuilding_?activeBuildingId_:0;
+    record.fishRngState=fishRngState_;
+    record.flags=(guideTalked_?1:0)|(firstFishSold_?2:0)|(decorBought_?4:0)|
+        (insideHome_?8:0)|(dialogueAfterSale_?16:0)|(hasCaughtFish_?32:0);
+    for(int i=0;i<12;++i) record.fruitCounts[i]=fruitCounts_[i];
+    for(int i=0;i<kFruitPatchCount;++i) record.fruitHarvested[i]=fruitHarvested_[i]?1:0;
+    for(int i=0;i<kHomeDecorItemCount;++i) record.decorOwned[i]=decorOwned_[i];
+    record.houseState=houseInterior_.CaptureSnapshot();
+    record.naruState=naruHut_.CaptureSnapshot();
+    record.haeonState=haeonShop_.CaptureSnapshot();
+    record.dalsuState=dalsuHouse_.CaptureSnapshot();
+    return WriteSeasonSave(record,season_);
+}
+
+bool WorldMode::LoadSeasonProgress()
+{
+    SeasonSaveRecord record{};
+    if(!ReadSeasonSave(record,season_))
+        return false;
+    const auto safeFloat=[](float value,float fallback,float minimum,float maximum)
+    {
+        return std::isfinite(value)?std::clamp(value,minimum,maximum):fallback;
+    };
+    elapsedSeconds_=safeFloat(record.elapsedSeconds,0.0f,0.0f,1.0e8f);
+    fishingTimer_=safeFloat(record.fishingTimer,0.0f,0.0f,120.0f);
+    fishProgress_=safeFloat(record.fishProgress,0.0f,0.0f,100.0f);
+    lineTension_=safeFloat(record.lineTension,0.0f,0.0f,100.0f);
+    fightSurgeTimer_=safeFloat(record.fightSurgeTimer,0.0f,0.0f,120.0f);
+    fightSurgeSeconds_=safeFloat(record.fightSurgeSeconds,0.0f,0.0f,120.0f);
+    fishingClickPulse_=safeFloat(record.fishingClickPulse,0.0f,0.0f,2.0f);
+    playerX_=std::clamp(record.playerX,42,kWorldWidth-42);
+    playerY_=std::clamp(record.playerY,48,kWorldHeight-45);
+    bobberX_=std::clamp(record.bobberX,0,kWorldWidth);
+    bobberY_=std::clamp(record.bobberY,0,kWorldHeight);
+    fishCount_=std::clamp(record.fishCount,0,1000000);
+    fishSaleValue_=std::clamp(record.fishSaleValue,0,100000000);
+    lastFishRarity_=std::clamp(record.lastFishRarity,0,2);
+    rodUpgradeLevel_=std::clamp(record.rodUpgradeLevel,0,kRodUpgradeCount);
+    gold_=std::clamp(record.gold,0,100000000);
+    objectiveStep_=std::clamp(record.objectiveStep,0,4);
+    rareFishBonus_=std::clamp(record.rareFishBonus,0,95);
+    rareBuffCatches_=std::clamp(record.rareBuffCatches,0,3);
+    fishingState_=record.fishingState>=static_cast<int>(FishingState::Idle) &&
+        record.fishingState<=static_cast<int>(FishingState::Caught)
+        ?static_cast<FishingState>(record.fishingState):FishingState::Idle;
+    fishingZone_=record.fishingZone>=static_cast<int>(WaterZone::None) &&
+        record.fishingZone<=static_cast<int>(WaterZone::Sea)
+        ?static_cast<WaterZone>(record.fishingZone):WaterZone::None;
+    lastFishZone_=record.lastFishZone>=static_cast<int>(WaterZone::None) &&
+        record.lastFishZone<=static_cast<int>(WaterZone::Sea)
+        ?static_cast<WaterZone>(record.lastFishZone):WaterZone::None;
+    fishRngState_=record.fishRngState?record.fishRngState:0x6D2B79F5u;
+    guideTalked_=(record.flags&1)!=0;
+    firstFishSold_=(record.flags&2)!=0;
+    decorBought_=(record.flags&4)!=0;
+    dialogueAfterSale_=(record.flags&16)!=0;
+    hasCaughtFish_=(record.flags&32)!=0;
+    for(int i=0;i<12;++i) fruitCounts_[i]=std::clamp(record.fruitCounts[i],0,1000000);
+    for(int i=0;i<kFruitPatchCount;++i) fruitHarvested_[i]=record.fruitHarvested[i]!=0;
+    for(int i=0;i<kHomeDecorItemCount;++i) decorOwned_[i]=std::clamp(record.decorOwned[i],0,1000000);
+
+    houseInterior_.RestoreSnapshot(record.houseState);
+    insideHome_=(record.flags&8)!=0 && houseInterior_.IsOpen();
+    const int savedBuilding=record.activeBuildingId>=1 && record.activeBuildingId<=3?record.activeBuildingId:0;
+    NpcInteriorMode::Snapshot naruState=record.naruState;
+    NpcInteriorMode::Snapshot haeonState=record.haeonState;
+    NpcInteriorMode::Snapshot dalsuState=record.dalsuState;
+    naruState.open=savedBuilding==1;
+    haeonState.open=savedBuilding==2;
+    dalsuState.open=savedBuilding==3;
+    naruHut_.RestoreSnapshot(naruState);
+    haeonShop_.RestoreSnapshot(haeonState);
+    dalsuHouse_.RestoreSnapshot(dalsuState);
+    activeBuildingId_=insideHome_?0:savedBuilding;
+    insideNpcBuilding_=!insideHome_ && activeBuildingId_!=0;
+
+    paused_=false;
+    inventoryOpen_=false;
+    dialogueOpen_=false;
+    dialogueNpc_=Npc::None;
+    shopOpen_=false;
+    rodUpgradeOpen_=false;
+    mapOpen_=false;
+    pointerOnControl_=false;
+    fishingReelHeld_=false;
+    ClearInput();
+    lastFishName_=hasCaughtFish_ && lastFishZone_!=WaterZone::None
+        ?FishForRarity(season_,lastFishZone_,lastFishRarity_):L"아직 없음";
+    UpdateCamera();
+    return true;
+}
+
+bool WorldMode::ConsumeReturnToTitleRequest()
+{
+    const bool requested=returnToTitleRequested_;
+    returnToTitleRequested_=false;
+    return requested;
 }
 
 void WorldMode::Update(float deltaSeconds)
 {
+    if(sessionStarted_)
+    {
+        autosaveSeconds_+=deltaSeconds;
+        if(autosaveSeconds_>=8.0f)
+        {
+            SaveProgress();
+            autosaveSeconds_=0.0f;
+        }
+    }
     if (insideNpcBuilding_)
     {
         elapsedSeconds_ += deltaSeconds;
@@ -2491,6 +2755,8 @@ void WorldMode::LandFish()
         return;
     lastFishRarity_ = RollFishRarity();
     lastFishName_ = FishForRarity(season_, fishingZone_, lastFishRarity_);
+    lastFishZone_=fishingZone_;
+    hasCaughtFish_=true;
     ++fishCount_;
     fishSaleValue_ += FishSaleValue(lastFishRarity_);
     if (rareBuffCatches_ > 0)
@@ -2548,7 +2814,7 @@ void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int c
         return;
     }
     if (paused_)
-        pointerOnControl_ = Inside(x, y, 492, 417, 803, 481);
+        pointerOnControl_ = Inside(x,y,421,417,627,481) || Inside(x,y,653,417,859,481);
     else if (inventoryOpen_)
         pointerOnControl_ = Inside(x, y, 518, 477, 766, 526) ||
             InsideRect(x,y,FruitInventorySlotBounds(0)) ||
@@ -2599,6 +2865,7 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
         {
             interior->Close();
             insideNpcBuilding_=false;
+            activeBuildingId_=0;
             pointerOnControl_=false;
             ClearInput();
             return;
@@ -2711,8 +2978,22 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
 
     if (paused_)
     {
-        if (Inside(x, y, 492, 417, 803, 481))
+        if (Inside(x,y,421,417,627,481))
+        {
             paused_ = false;
+            titleSaveFailed_=false;
+        }
+        else if(Inside(x,y,653,417,859,481))
+        {
+            if(SaveProgress())
+            {
+                titleSaveFailed_=false;
+                paused_=false;
+                returnToTitleRequested_=true;
+            }
+            else
+                titleSaveFailed_=true;
+        }
         return;
     }
     if (inventoryOpen_)
@@ -2826,6 +3107,7 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
         else if(building==2) haeonShop_.Enter();
         else dalsuHouse_.Enter();
         insideNpcBuilding_=true;
+        activeBuildingId_=building;
         dialogueOpen_=false;
         shopOpen_=false;
         rodUpgradeOpen_=false;
@@ -2909,6 +3191,7 @@ void WorldMode::HandleKeyDown(WPARAM key, bool isRepeat)
             {
                 if(NpcInteriorMode* interior=ActiveNpcInterior()) interior->Close();
                 insideNpcBuilding_=false;
+                activeBuildingId_=0;
                 pointerOnControl_=false;
             }
             ClearInput();
@@ -3086,7 +3369,7 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
             DrawInventory(buffer,lastFishName_,fishCount_,gold_,season_,fruitCounts_,
                 rodUpgradeLevel_,rareFishBonus_,rareBuffCatches_,lastFishRarity_);
         else if(paused_)
-            DrawPause(buffer);
+            DrawPause(buffer,titleSaveFailed_);
         else if(toastSeconds_>0.0f)
         {
             RoundBox(buffer,380,112,902,157,C(37,55,51),C(191,164,112),12,1);
@@ -3124,7 +3407,7 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
             DrawInventory(buffer,lastFishName_,fishCount_,gold_,season_,fruitCounts_,
                 rodUpgradeLevel_,rareFishBonus_,rareBuffCatches_,lastFishRarity_);
         if (paused_)
-            DrawPause(buffer);
+            DrawPause(buffer,titleSaveFailed_);
     }
     else
     {
@@ -3167,7 +3450,7 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
                 DrawInventory(buffer, lastFishName_, fishCount_, gold_, season_, fruitCounts_,
                     rodUpgradeLevel_,rareFishBonus_,rareBuffCatches_,lastFishRarity_);
             if (paused_)
-                DrawPause(buffer);
+                DrawPause(buffer,titleSaveFailed_);
             if (shopOpen_)
                 DrawShop(buffer, gold_, fishCount_, fishSaleValue_, shopPage_, selectedOffer_, decorOwned_);
             if (toastSeconds_ > 0.0f && !dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_ && !rodUpgradeOpen_)
@@ -3186,3 +3469,4 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
     DeleteObject(bitmap);
     DeleteDC(buffer);
 }
+

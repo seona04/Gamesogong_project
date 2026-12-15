@@ -41,6 +41,8 @@ public:
     void HandleKeyDown(WPARAM key, bool isRepeat);
     void HandleKeyUp(WPARAM key);
     void ClearInput();
+    bool SaveProgress() const;
+    bool ConsumeReturnToTitleRequest();
     bool IsPointerOnControl() const { return pointerOnControl_; }
 
 private:
@@ -53,6 +55,7 @@ private:
     float fightSurgeSeconds_ = 0.0f;
     float fishingClickPulse_ = 0.0f;
     float toastSeconds_ = 0.0f;
+    float autosaveSeconds_ = 0.0f;
     int playerX_ = 500;
     int playerY_ = 480;
     int cameraX_ = 0;
@@ -72,6 +75,7 @@ private:
     int rareFishBonus_ = 0;
     int rareBuffCatches_ = 0;
     unsigned int fishRngState_ = 0x6D2B79F5u;
+    int activeBuildingId_ = 0;
     bool fruitHarvested_[12]{};
     bool keys_[4]{};
     bool guideTalked_ = false;
@@ -88,8 +92,13 @@ private:
     bool pointerOnControl_ = false;
     bool dialogueAfterSale_ = false;
     bool fishingReelHeld_ = false;
+    bool hasCaughtFish_ = false;
+    bool sessionStarted_ = false;
+    bool returnToTitleRequested_ = false;
+    bool titleSaveFailed_ = false;
     FishingState fishingState_ = FishingState::Idle;
     WaterZone fishingZone_ = WaterZone::None;
+    WaterZone lastFishZone_ = WaterZone::None;
     Npc dialogueNpc_ = Npc::None;
     HouseInteriorMode houseInterior_;
     NaruHutMode naruHut_;
@@ -106,6 +115,7 @@ private:
     bool IsNearBuildingEntrance(int building) const;
     NpcInteriorMode* ActiveNpcInterior();
     const NpcInteriorMode* ActiveNpcInterior() const;
+    bool LoadSeasonProgress();
     void UpdateCamera();
     void Notify(const wchar_t* message, float seconds = 3.0f);
     void OpenDialogue(Npc npc);

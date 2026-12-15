@@ -902,6 +902,17 @@ void TitleMode::Update(float deltaSeconds)
         noticeSeconds_ = std::max(0.0f, noticeSeconds_ - deltaSeconds);
 }
 
+void TitleMode::ReturnToTitle()
+{
+    settingsOpen_=false;
+    seasonSelectionOpen_=false;
+    explanationOpen_=false;
+    hoverControl_=0;
+    pointerOnControl_=false;
+    previewSeason_=selectedSeason_;
+    noticeSeconds_=0.0f;
+}
+
 bool TitleMode::ToCanvas(int clientX, int clientY, int clientWidth, int clientHeight, int& canvasX, int& canvasY) const
 {
     if (clientWidth <= 0 || clientHeight <= 0)

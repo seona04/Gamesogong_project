@@ -10,12 +10,21 @@ class NpcInteriorMode
 public:
     enum class Resident { Naru = 1, Haeon = 2, Dalsu = 3 };
     enum class ClickResult { None, Exit, Talk, TooFar };
+    struct Snapshot
+    {
+        bool open = false;
+        int playerX = 330;
+        int playerY = 552;
+        float elapsedSeconds = 0.0f;
+    };
 
     explicit NpcInteriorMode(Resident resident);
     virtual ~NpcInteriorMode() = default;
 
     void Enter();
     void Close();
+    Snapshot CaptureSnapshot() const;
+    void RestoreSnapshot(const Snapshot& snapshot);
     bool IsOpen() const { return open_; }
     int ResidentId() const { return static_cast<int>(resident_); }
     bool IsPointerOnControl() const { return pointerOnControl_; }

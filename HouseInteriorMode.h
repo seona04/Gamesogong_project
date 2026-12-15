@@ -50,11 +50,24 @@ public:
         int y = 0;
     };
 
+    struct Snapshot
+    {
+        static constexpr int MaxPlacements = 64;
+        bool open = false;
+        float elapsedSeconds = 0.0f;
+        int wallpaperItem = -1;
+        int flooringItem = -1;
+        int placementCount = 0;
+        Placement placements[MaxPlacements]{};
+    };
+
     enum class Tab { Furniture, Wallpaper, Flooring };
 
     void Enter();
     void Reset();
     void Close();
+    Snapshot CaptureSnapshot() const;
+    void RestoreSnapshot(const Snapshot& snapshot);
     bool IsOpen() const { return open_; }
     bool IsPointerOnControl() const { return pointerOnControl_; }
     void Update(float deltaSeconds);
@@ -63,7 +76,7 @@ public:
     void HandleMouseClick(int clientX, int clientY, int clientWidth, int clientHeight, const int* ownedItems);
 
 private:
-    static constexpr int kMaxPlacements = 64;
+    static constexpr int kMaxPlacements = Snapshot::MaxPlacements;
 
     bool open_ = false;
     bool pointerOnControl_ = false;

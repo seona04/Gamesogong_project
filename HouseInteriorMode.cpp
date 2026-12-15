@@ -597,6 +597,43 @@ void HouseInteriorMode::Enter()
     statusText_ = L"가구를 고른 뒤 방 안을 클릭해 원하는 곳에 놓으세요.";
 }
 
+HouseInteriorMode::Snapshot HouseInteriorMode::CaptureSnapshot() const
+{
+    Snapshot snapshot{};
+    snapshot.open= open_;
+    snapshot.elapsedSeconds=elapsedSeconds_;
+    snapshot.wallpaperItem=wallpaperItem_;
+    snapshot.flooringItem=flooringItem_;
+    snapshot.placementCount=placementCount_;
+    for(int i=0;i<placementCount_ && i<kMaxPlacements;++i)
+        snapshot.placements[i]=placements_[i];
+    return snapshot;
+}
+
+void HouseInteriorMode::RestoreSnapshot(const Snapshot& snapshot)
+{
+    Reset();
+    elapsedSeconds_=snapshot.elapsedSeconds;
+    wallpaperItem_=snapshot.wallpaperItem>=18 && snapshot.wallpaperItem<=21?snapshot.wallpaperItem:-1;
+    flooringItem_=snapshot.flooringItem>=22 && snapshot.flooringItem<=25?snapshot.flooringItem:-1;
+    const int count=std::clamp(snapshot.placementCount,0,kMaxPlacements);
+    for(int i=0;i<count;++i)
+    {
+        const Placement& placement=snapshot.placements[i];
+        if(placement.itemIndex<0 || placement.itemIndex>=kHouseFurnitureCount ||
+            !CanPlaceAt(placement.itemIndex,placement.x,placement.y) ||
+            PlacementOverlaps(placement.itemIndex,placement.x,placement.y))
+            continue;
+        placements_[placementCount_++]=placement;
+    }
+    open_=snapshot.open;
+    pointerOnControl_=false;
+    selectedItem_=-1;
+    movingPlacement_=-1;
+    tab_=Tab::Furniture;
+    statusText_=L"저장된 집 배치와 인테리어를 불러왔어요.";
+}
+
 void HouseInteriorMode::Reset()
 {
     Close();

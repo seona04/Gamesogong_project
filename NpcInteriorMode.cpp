@@ -33,6 +33,26 @@ void NpcInteriorMode::Close()
     ClearMovement();
 }
 
+NpcInteriorMode::Snapshot NpcInteriorMode::CaptureSnapshot() const
+{
+    Snapshot snapshot{};
+    snapshot.open=open_;
+    snapshot.playerX=playerX_;
+    snapshot.playerY=playerY_;
+    snapshot.elapsedSeconds=elapsedSeconds_;
+    return snapshot;
+}
+
+void NpcInteriorMode::RestoreSnapshot(const Snapshot& snapshot)
+{
+    open_=snapshot.open;
+    pointerOnControl_=false;
+    playerX_=std::clamp(snapshot.playerX,132,1148);
+    playerY_=std::clamp(snapshot.playerY,297,620);
+    elapsedSeconds_=snapshot.elapsedSeconds;
+    ClearMovement();
+}
+
 void NpcInteriorMode::ClearMovement()
 {
     for (bool& key : keys_)

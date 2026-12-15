@@ -24,6 +24,7 @@ class TitleMode
 {
 public:
     void Update(float deltaSeconds);
+    void ReturnToTitle();
     void Draw(HDC target, int clientWidth, int clientHeight) const;
     void HandleMouseMove(int clientX, int clientY, int clientWidth, int clientHeight);
     TitleAction HandleMouseClick(int clientX, int clientY, int clientWidth, int clientHeight);

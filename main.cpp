@@ -75,6 +75,11 @@ namespace
             {
                 g_worldMode.HandleMouseClick(
                     GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), client.right, client.bottom);
+                if (g_worldMode.ConsumeReturnToTitleRequest())
+                {
+                    g_titleMode.ReturnToTitle();
+                    g_gameStarted = false;
+                }
             }
             else
             {
@@ -133,6 +138,8 @@ namespace
             return 1;
 
         case WM_CLOSE:
+            if (g_gameStarted)
+                g_worldMode.SaveProgress();
             DestroyWindow(window);
             return 0;
 

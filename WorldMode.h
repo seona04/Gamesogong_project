@@ -49,8 +49,11 @@ private:
     int bobberX_ = 0;
     int bobberY_ = 0;
     int fishCount_ = 0;
-    int shells_ = 0;
+    int gold_ = 0;
     int objectiveStep_ = 0;
+    int shopPage_ = 0;
+    int selectedOffer_ = 0;
+    int decorOwned_[18]{};
     bool keys_[4]{};
     bool guideTalked_ = false;
     bool firstFishSold_ = false;
@@ -58,6 +61,7 @@ private:
     bool paused_ = false;
     bool inventoryOpen_ = false;
     bool dialogueOpen_ = false;
+    bool shopOpen_ = false;
     bool pointerOnControl_ = false;
     bool dialogueAfterSale_ = false;
     FishingState fishingState_ = FishingState::Idle;

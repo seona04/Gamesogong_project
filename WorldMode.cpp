@@ -122,6 +122,76 @@ namespace
         return L"은빛 피라미";
     }
 
+    enum class DecorKind { Bed, Chair, Rug, Wardrobe, Lamp, Aquarium, Table, WallArt, Curtain };
+
+    struct DecorOffer
+    {
+        const wchar_t* name;
+        const wchar_t* style;
+        const wchar_t* note;
+        const wchar_t* category;
+        int price;
+        DecorKind kind;
+        COLORREF mainColor;
+        COLORREF trimColor;
+        COLORREF patternColor;
+        int pattern;
+    };
+
+    constexpr int kDecorOfferCount = 18;
+    constexpr int kOffersPerPage = 6;
+    const DecorOffer kDecorOffers[kDecorOfferCount] = {
+        { L"침대", L"햇살 자작나무", L"크림색 리넨과 밝은 나무 프레임", L"침실", 520, DecorKind::Bed, C(202,160,105), C(238,218,176), C(130,164,148), 0 },
+        { L"침대", L"밤바다 물결", L"남색 파도무늬 이불과 황동 장식", L"침실", 690, DecorKind::Bed, C(74,88,119), C(221,184,117), C(93,159,177), 1 },
+        { L"의자", L"솔바람 원목", L"단단한 소나무로 만든 등받이 의자", L"가구", 145, DecorKind::Chair, C(169,119,72), C(229,183,114), C(111,76,49), 0 },
+        { L"의자", L"청록 격자", L"청록색 쿠션과 작은 체크무늬", L"가구", 215, DecorKind::Chair, C(57,132,131), C(232,207,157), C(239,222,182), 1 },
+        { L"러그", L"산호 정원", L"산호빛 테두리에 꽃무늬를 놓았어요", L"바닥 장식", 185, DecorKind::Rug, C(178,101,88), C(235,207,158), C(244,178,139), 2 },
+        { L"러그", L"푸른 여울", L"짙은 바다색에 은빛 물결무늬", L"바닥 장식", 260, DecorKind::Rug, C(44,101,128), C(197,224,207), C(109,193,191), 1 },
+        { L"옷장", L"맑은 참나무", L"부드러운 나뭇결과 둥근 손잡이", L"수납", 390, DecorKind::Wardrobe, C(184,135,82), C(237,197,127), C(125,83,51), 0 },
+        { L"옷장", L"등대지기 남색", L"짙은 남색 칠과 황동 손잡이", L"수납", 485, DecorKind::Wardrobe, C(59,76,105), C(222,181,110), C(100,139,154), 2 },
+        { L"램프", L"황동 선박등", L"따뜻한 빛을 내는 작은 선실 등불", L"조명", 205, DecorKind::Lamp, C(205,151,68), C(246,218,140), C(255,239,177), 0 },
+        { L"램프", L"등대 유리등", L"유백색 유리와 청록 금속 받침", L"조명", 335, DecorKind::Lamp, C(90,160,163), C(222,203,155), C(255,234,173), 1 },
+        { L"수족관", L"강물 유리 수조", L"작은 수초와 강돌을 담은 탁상 수조", L"낚시 장식", 620, DecorKind::Aquarium, C(73,145,159), C(209,224,194), C(133,204,190), 0 },
+        { L"수족관", L"산호빛 모자이크", L"산호 조각 테두리와 푸른 물빛", L"낚시 장식", 790, DecorKind::Aquarium, C(52,125,154), C(224,158,127), C(245,203,144), 2 },
+        { L"탁자", L"둥근 떡갈나무", L"따뜻한 나무색의 낮은 원형 탁자", L"가구", 275, DecorKind::Table, C(154,101,60), C(219,162,94), C(103,70,48), 0 },
+        { L"탁자", L"파도 유리 상판", L"반투명한 청록 상판에 물결 결", L"가구", 420, DecorKind::Table, C(67,139,145), C(230,206,157), C(144,211,201), 1 },
+        { L"벽시계", L"고래 꼬리 시계", L"고래 꼬리 추와 둥근 나무 테두리", L"벽 장식", 310, DecorKind::WallArt, C(103,128,139), C(231,198,132), C(61,78,96), 2 },
+        { L"물고기 액자", L"은빛 송어", L"은빛 비늘을 픽셀 그림으로 담았어요", L"벽 장식", 365, DecorKind::WallArt, C(115,161,165), C(228,191,124), C(218,232,204), 0 },
+        { L"커튼", L"봄꽃 자수", L"연한 천 위에 작은 꽃을 수놓았어요", L"창문 장식", 175, DecorKind::Curtain, C(180,123,138), C(238,210,171), C(247,207,127), 1 },
+        { L"커튼", L"겨울 서리", L"하늘빛 천에 눈꽃 무늬를 놓았어요", L"창문 장식", 235, DecorKind::Curtain, C(116,158,177), C(226,237,229), C(246,249,228), 2 }
+    };
+
+    RECT OfferBounds(int slot)
+    {
+        const int column = slot % 2;
+        const int row = slot / 2;
+        const int left = column == 0 ? 218 : 634;
+        const int top = 166 + row * 109;
+        return RECT{ left, top, left + 398, top + 99 };
+    }
+
+    RECT ShopBuyBounds() { return RECT{ 884, 557, 1042, 616 }; }
+    RECT ShopSellBounds() { return RECT{ 784, 102, 1002, 146 }; }
+    RECT ShopCloseBounds() { return RECT{ 1030, 87, 1080, 137 }; }
+    RECT ShopPreviousBounds() { return RECT{ 520, 101, 556, 141 }; }
+    RECT ShopNextBounds() { return RECT{ 604, 101, 640, 141 }; }
+
+    int OfferAt(int x, int y, int page)
+    {
+        for (int slot = 0; slot < kOffersPerPage; ++slot)
+        {
+            const RECT bounds = OfferBounds(slot);
+            if (x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom)
+                return page * kOffersPerPage + slot;
+        }
+        return -1;
+    }
+
+    bool InsideRect(int x, int y, RECT bounds)
+    {
+        return x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
+    }
+
     void Fill(HDC dc, int left, int top, int right, int bottom, COLORREF color)
     {
         RECT rect{ left, top, right, bottom };
@@ -149,6 +219,34 @@ namespace
         SelectObject(dc, oldPen);
         if (pen)
             DeleteObject(pen);
+    }
+
+    void RoundBox(HDC dc, int left, int top, int right, int bottom, COLORREF fill, COLORREF border, int radius = 14, int borderWidth = 1)
+    {
+        HPEN pen = CreatePen(PS_SOLID, borderWidth, border);
+        HBRUSH brush = CreateSolidBrush(fill);
+        HGDIOBJ oldPen = SelectObject(dc, pen);
+        HGDIOBJ oldBrush = SelectObject(dc, brush);
+        RoundRect(dc, left, top, right, bottom, radius, radius);
+        SelectObject(dc, oldBrush);
+        SelectObject(dc, oldPen);
+        DeleteObject(brush);
+        DeleteObject(pen);
+    }
+
+    void Line(HDC dc, int x1, int y1, int x2, int y2, COLORREF color, int width);
+
+    void DrawOrnatePanel(HDC dc, RECT bounds, COLORREF face = C(43,61,55), COLORREF trim = C(225,187,126))
+    {
+        RoundBox(dc, bounds.left + 7, bounds.top + 8, bounds.right + 7, bounds.bottom + 8, C(25,36,36), C(25,36,36), 18, 1);
+        RoundBox(dc, bounds.left, bounds.top, bounds.right, bounds.bottom, C(94,69,48), C(40,45,39), 18, 2);
+        RoundBox(dc, bounds.left + 5, bounds.top + 5, bounds.right - 5, bounds.bottom - 5, C(53,68,58), trim, 15, 2);
+        RoundBox(dc, bounds.left + 11, bounds.top + 11, bounds.right - 11, bounds.bottom - 11, face, C(133,146,111), 12, 1);
+        Line(dc, bounds.left + 24, bounds.top + 17, bounds.right - 24, bounds.top + 17, trim, 1);
+        Pixel(dc, bounds.left + 15, bounds.top + 15, 4, C(247,220,161));
+        Pixel(dc, bounds.right - 19, bounds.top + 15, 4, C(247,220,161));
+        Pixel(dc, bounds.left + 15, bounds.bottom - 19, 4, C(173,137,88));
+        Pixel(dc, bounds.right - 19, bounds.bottom - 19, 4, C(173,137,88));
     }
 
     void Line(HDC dc, int x1, int y1, int x2, int y2, COLORREF color, int width = 1)
@@ -542,6 +640,18 @@ namespace
         EllipseFill(dc, x + 31, y - 84, x + 41, y - 74, C(247, 212, 133), C(247, 212, 133));
     }
 
+    void DrawNpcPortrait(HDC dc, WorldMode::Npc npc, int x, int y)
+    {
+        const int anchorX = npc == WorldMode::Npc::Naru ? kNaruX : (npc == WorldMode::Npc::Haeon ? kHaeonX : kDalsuX);
+        const int anchorY = npc == WorldMode::Npc::Naru ? kNaruY : (npc == WorldMode::Npc::Haeon ? kHaeonY : kDalsuY);
+        const int saved = SaveDC(dc);
+        SetWindowOrgEx(dc, anchorX - x, anchorY - y, nullptr);
+        if (npc == WorldMode::Npc::Naru) DrawNaru(dc, 0.0f);
+        else if (npc == WorldMode::Npc::Haeon) DrawHaeon(dc, 0.0f);
+        else if (npc == WorldMode::Npc::Dalsu) DrawDalsu(dc, 0.0f);
+        RestoreDC(dc, saved);
+    }
+
     void DrawNameTag(HDC dc, int x, int y, const wchar_t* name, COLORREF accent)
     {
         Fill(dc, x - 49, y - 18, x + 50, y + 8, C(44, 58, 53));
@@ -559,7 +669,7 @@ namespace
         Pixel(dc, x + 29, y + 8, 3, C(40, 46, 48));
     }
 
-    void DrawHud(HDC dc, GameSeason season, int shells, int objectiveStep, int fishCount)
+    void DrawHud(HDC dc, GameSeason season, int gold, int objectiveStep, int fishCount)
     {
         Fill(dc, 17, 16, 358, 101, C(31, 48, 47));
         Fill(dc, 23, 11, 352, 94, C(82, 66, 48));
@@ -578,7 +688,7 @@ namespace
         EllipseFill(dc, 1070, 30, 1093, 53, C(242, 196, 95), C(118, 91, 55));
         RECT shellRect{ 1100, 20, 1239, 63 };
         wchar_t amount[32]{};
-        wsprintfW(amount, L"%d 조개", shells);
+        wsprintfW(amount, L"%d G", gold);
         Text(dc, amount, shellRect, 18, FW_BOLD, C(255, 229, 168), DT_SINGLELINE | DT_VCENTER | DT_LEFT);
 
         Fill(dc, 20, 117, 374, 259, C(36, 52, 48));
@@ -710,12 +820,9 @@ namespace
     }
 
     void DrawDialogue(HDC dc, WorldMode::Npc npc, bool guideTalked, int fishCount,
-        bool firstFishSold, bool decorBought, int shells)
+        bool firstFishSold, bool decorBought, int gold)
     {
-        Fill(dc, 27, 494, 1254, 696, C(28, 42, 43));
-        Fill(dc, 34, 487, 1247, 687, C(91, 69, 49));
-        Fill(dc, 41, 494, 1240, 680, C(47, 64, 58));
-        Frame(dc, 33, 486, 1248, 688, C(226, 185, 124), 3);
+        DrawOrnatePanel(dc, RECT{ 28, 474, 1252, 697 }, C(43,60,54), C(231,190,125));
 
         const wchar_t* name = L"섬 사람";
         const wchar_t* message = L"";
@@ -730,13 +837,13 @@ namespace
         {
             name = L"해온 · 시장 상인";
             if (fishCount > 0)
-                message = L"잡은 물고기를 팔면 조개를 드릴게요. 모은 조개로 집을 꾸밀 물건도 살 수 있어요.";
-            else if (firstFishSold && !decorBought && shells >= 20)
-                message = L"첫 물고기 판매를 축하해요! 바다유리 화분을 하나 놓아드릴까요?";
+                message = L"물고기를 판매하고 골드를 받아가세요. 가구점에서 마음에 드는 집 꾸미기 상품도 고를 수 있어요.";
+            else if (firstFishSold && !decorBought && gold >= 20)
+                message = L"물고기를 팔아 번 골드로 침대, 조명, 수족관 등 원하는 인테리어를 골라보세요.";
             else if (decorBought)
-                message = L"화분이 집과 잘 어울리네요. 계절 어종을 잡아 일지를 채워보세요.";
+                message = L"마음에 드는 가구를 골랐군요. 골드를 모아 다른 색과 무늬도 구경해보세요.";
             else
-                message = L"물고기를 잡아오면 제가 사드릴게요. 집을 꾸밀 가구도 조금씩 들여놓고 있답니다.";
+            message = L"물고기를 사들이고 있어요. 판매도 하고, 방에 둘 가구와 소품도 직접 골라보세요.";
         }
         else if (npc == WorldMode::Npc::Dalsu)
         {
@@ -744,55 +851,51 @@ namespace
             message = L"등대 불은 꺼져 있는데, 가끔 바다 위로 빛이 비치더군. 물결을 잘 살펴보게.";
         }
 
-        RECT nameRect{ 68, 508, 560, 544 };
-        Text(dc, name, nameRect, 21, FW_BOLD, C(255, 224, 166), DT_SINGLELINE | DT_VCENTER | DT_LEFT);
-        RECT messageRect{ 70, 551, 1176, 600 };
+        RoundBox(dc,50,499,165,663,C(65,77,62),C(155,165,121),12,1);
+        EllipseFill(dc,68,637,148,656,C(36,47,41),C(36,47,41));
+        DrawNpcPortrait(dc,npc,108,650);
+        RECT nameRect{ 197, 499, 1179, 539 };
+        Text(dc, name, nameRect, 22, FW_BOLD, C(255, 224, 166), DT_SINGLELINE | DT_VCENTER | DT_LEFT);
+        Line(dc,198,541,1174,541,C(144,143,102),1);
+        RECT messageRect{ 198, 548, 1179, 614 };
         Text(dc, message, messageRect, 18, FW_NORMAL, C(229, 225, 197), DT_WORDBREAK | DT_LEFT | DT_VCENTER);
 
         const wchar_t* action = L"알겠어요";
         if (npc == WorldMode::Npc::Naru && !guideTalked)
             action = L"낚시 안내 듣기";
-        else if (npc == WorldMode::Npc::Haeon && fishCount > 0)
-            action = L"물고기 모두 판매";
-        else if (npc == WorldMode::Npc::Haeon && firstFishSold && !decorBought && shells >= 20)
-            action = L"바다유리 화분 받기";
-        else if (npc == WorldMode::Npc::Haeon && decorBought)
-            action = L"닫기";
+        else if (npc == WorldMode::Npc::Haeon)
+            action = L"가구점 둘러보기";
 
-        Fill(dc, 771, 624, 1015, 672, C(111, 82, 51));
-        Frame(dc, 771, 624, 1015, 672, C(225, 188, 129), 2);
+        RoundBox(dc,771,624,1015,672,C(111,82,51),C(225,188,129),10,2);
         RECT actionRect{ 779, 626, 1008, 670 };
         Text(dc, action, actionRect, 16, FW_BOLD, C(255, 231, 183), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
-        Fill(dc, 1032, 624, 1207, 672, C(65, 75, 64));
-        Frame(dc, 1032, 624, 1207, 672, C(167, 153, 115), 1);
+        RoundBox(dc,1032,624,1207,672,C(65,75,64),C(167,153,115),10,1);
         RECT closeRect{ 1038, 626, 1201, 670 };
         Text(dc, L"닫기", closeRect, 16, FW_BOLD, C(230, 223, 193), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
     }
 
-    void DrawInventory(HDC dc, const wchar_t* fishDisplayName, int fishCount)
+    void DrawInventory(HDC dc, const wchar_t* fishDisplayName, int fishCount, int gold)
     {
-        Fill(dc, 327, 153, 955, 579, C(28, 42, 43));
-        Fill(dc, 335, 145, 947, 571, C(92, 69, 48));
-        Fill(dc, 343, 153, 939, 563, C(49, 65, 58));
-        Frame(dc, 334, 144, 948, 572, C(227, 187, 125), 3);
+        DrawOrnatePanel(dc, RECT{ 322, 137, 960, 580 }, C(43,60,54), C(231,190,125));
         RECT title{ 381, 163, 889, 215 };
         Text(dc, L"낚시 가방", title, 31, FW_BOLD, C(255, 227, 171), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
 
-        Fill(dc, 381, 237, 535, 390, C(75, 76, 61));
-        Frame(dc, 381, 237, 535, 390, C(172, 153, 111), 1);
+        RoundBox(dc,764,164,917,207,C(72,78,56),C(207,174,119),9,1);
+        RECT goldBadge{ 771,166,910,205 }; wchar_t goldText[32]{}; wsprintfW(goldText,L"%d G",gold);
+        Text(dc,goldText,goldBadge,16,FW_BOLD,C(255,226,151),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+
+        RoundBox(dc,381,237,535,390,C(75,76,61),C(172,153,111),10,1);
         Line(dc, 448, 261, 488, 292, C(150, 105, 61), 4);
         Line(dc, 488, 292, 496, 356, C(227, 221, 187), 1);
         RECT rod{ 389, 355, 527, 384 };
         Text(dc, L"낡은 낚싯대", rod, 15, FW_NORMAL, C(232, 222, 190), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
 
-        Fill(dc, 559, 237, 713, 390, C(75, 76, 61));
-        Frame(dc, 559, 237, 713, 390, C(172, 153, 111), 1);
+        RoundBox(dc,559,237,713,390,C(75,76,61),C(172,153,111),10,1);
         Fill(dc, 600, 275, 674, 331, C(121, 91, 58));
         RECT journal{ 567, 355, 705, 384 };
         Text(dc, L"낚시 일지", journal, 15, FW_NORMAL, C(232, 222, 190), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
 
-        Fill(dc, 737, 237, 891, 390, C(75, 76, 61));
-        Frame(dc, 737, 237, 891, 390, C(172, 153, 111), 1);
+        RoundBox(dc,737,237,891,390,C(75,76,61),C(172,153,111),10,1);
         if (fishCount > 0)
         {
             DrawFishIcon(dc, 790, 276, C(116, 186, 187));
@@ -809,10 +912,149 @@ namespace
             Text(dc, L"아직 잡은 물고기가 없어요", empty, 15, FW_NORMAL, C(197, 204, 177), DT_WORDBREAK | DT_CENTER | DT_VCENTER);
         }
 
-        Fill(dc, 518, 477, 766, 526, C(84, 68, 49));
-        Frame(dc, 518, 477, 766, 526, C(208, 177, 123), 1);
+        RoundBox(dc,518,477,766,526,C(84,68,49),C(208,177,123),9,1);
         RECT close{ 525, 480, 759, 523 };
         Text(dc, L"닫기   ·   TAB", close, 17, FW_BOLD, C(247, 225, 184), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+    }
+
+    void DrawFurniturePreview(HDC dc, const DecorOffer& offer, int x, int y)
+    {
+        Fill(dc, x + 7, y + 67, x + 100, y + 77, C(40,47,42));
+        Fill(dc, x + 3, y + 61, x + 105, y + 68, C(111,93,68));
+        switch (offer.kind)
+        {
+        case DecorKind::Bed:
+            Fill(dc,x+15,y+14,x+87,y+58,offer.mainColor); Frame(dc,x+15,y+14,x+87,y+58,offer.trimColor,2);
+            Fill(dc,x+22,y+28,x+83,y+57,offer.patternColor); Fill(dc,x+23,y+19,x+48,y+31,offer.trimColor);
+            for(int i=0;i<4;++i) Fill(dc,x+50+i*8,y+34,x+54+i*8,y+54,offer.mainColor);
+            Fill(dc,x+17,y+54,x+23,y+68,offer.trimColor); Fill(dc,x+80,y+54,x+86,y+68,offer.trimColor);
+            break;
+        case DecorKind::Chair:
+            Fill(dc,x+30,y+13,x+75,y+43,offer.mainColor); Frame(dc,x+30,y+13,x+75,y+43,offer.trimColor,2);
+            Fill(dc,x+27,y+42,x+80,y+51,offer.trimColor); Fill(dc,x+31,y+50,x+37,y+68,offer.mainColor);
+            Fill(dc,x+71,y+50,x+77,y+68,offer.mainColor); Fill(dc,x+25,y+16,x+31,y+47,offer.trimColor);
+            for(int i=0;i<3;++i) Line(dc,x+39+i*10,y+18,x+39+i*10,y+37,offer.patternColor,2);
+            break;
+        case DecorKind::Rug:
+            Fill(dc,x+13,y+26,x+94,y+58,offer.mainColor); Frame(dc,x+13,y+26,x+94,y+58,offer.trimColor,3);
+            Frame(dc,x+20,y+31,x+87,y+53,offer.patternColor,1);
+            if(offer.pattern==1){ for(int i=0;i<5;++i) Line(dc,x+24+i*14,y+32,x+33+i*14,y+52,offer.trimColor,2); }
+            else { for(int i=0;i<5;++i) Pixel(dc,x+25+i*13,y+38+(i%2)*7,6,offer.patternColor); }
+            break;
+        case DecorKind::Wardrobe:
+            Fill(dc,x+26,y+10,x+81,y+65,offer.mainColor); Frame(dc,x+26,y+10,x+81,y+65,offer.trimColor,3);
+            Line(dc,x+53,y+13,x+53,y+62,offer.patternColor,2);
+            Fill(dc,x+46,y+35,x+50,y+39,offer.trimColor); Fill(dc,x+57,y+35,x+61,y+39,offer.trimColor);
+            for(int i=0;i<4;++i) Line(dc,x+31,y+17+i*10,x+48,y+17+i*10,offer.patternColor,1);
+            break;
+        case DecorKind::Lamp:
+            EllipseFill(dc,x+21,y+6,x+88,y+61,C(109,105,72),C(109,105,72));
+            Fill(dc,x+51,y+35,x+58,y+64,offer.trimColor); Fill(dc,x+38,y+61,x+71,y+67,offer.mainColor);
+            POINT shade[]={{x+37,y+16},{x+72,y+16},{x+65,y+39},{x+44,y+39}};
+            Poly(dc,shade,4,offer.mainColor,offer.trimColor);
+            Fill(dc,x+47,y+20,x+62,y+33,offer.patternColor); Pixel(dc,x+54,y+45,5,offer.trimColor);
+            break;
+        case DecorKind::Aquarium:
+            Fill(dc,x+16,y+17,x+91,y+61,C(40,105,127)); Frame(dc,x+16,y+17,x+91,y+61,offer.trimColor,3);
+            Fill(dc,x+20,y+34,x+87,y+57,offer.mainColor); Fill(dc,x+22,y+30,x+86,y+34,offer.patternColor);
+            Fill(dc,x+23,y+52,x+31,y+58,C(151,134,94)); Fill(dc,x+73,y+50,x+82,y+58,C(147,136,91));
+            DrawFishIcon(dc,x+40,y+37,offer.patternColor); Line(dc,x+24,y+22,x+40,y+22,C(212,238,224),2);
+            break;
+        case DecorKind::Table:
+            Fill(dc,x+20,y+25,x+88,y+37,offer.mainColor); Frame(dc,x+20,y+25,x+88,y+37,offer.trimColor,2);
+            Fill(dc,x+29,y+37,x+36,y+65,offer.trimColor); Fill(dc,x+72,y+37,x+79,y+65,offer.trimColor);
+            for(int i=0;i<4;++i) Line(dc,x+26,y+28+i*2,x+82,y+28+i*2,offer.patternColor,1);
+            Pixel(dc,x+47,y+16,7,offer.patternColor); Pixel(dc,x+62,y+18,5,offer.trimColor);
+            break;
+        case DecorKind::WallArt:
+            Fill(dc,x+23,y+8,x+84,y+61,offer.trimColor); Frame(dc,x+23,y+8,x+84,y+61,offer.patternColor,2);
+            Fill(dc,x+29,y+14,x+78,y+55,offer.mainColor);
+            if(offer.pattern==2){ EllipseFill(dc,x+43,y+20,x+68,y+45,offer.patternColor,offer.trimColor); Line(dc,x+55,y+47,x+55,y+54,offer.trimColor,2); }
+            else { DrawFishIcon(dc,x+35,y+27,offer.patternColor); Pixel(dc,x+35,y+19,4,offer.trimColor); Pixel(dc,x+68,y+44,4,offer.trimColor); }
+            break;
+        case DecorKind::Curtain:
+            Fill(dc,x+18,y+14,x+91,y+19,offer.trimColor); Fill(dc,x+24,y+20,x+48,y+60,offer.mainColor);
+            Fill(dc,x+63,y+20,x+86,y+60,offer.mainColor); Frame(dc,x+24,y+20,x+48,y+60,offer.trimColor,1);
+            Frame(dc,x+63,y+20,x+86,y+60,offer.trimColor,1);
+            for(int i=0;i<3;++i){ Pixel(dc,x+29+i*6,y+29+(i%2)*8,4,offer.patternColor); Pixel(dc,x+68+i*6,y+31+(i%2)*8,4,offer.patternColor); }
+            break;
+        }
+    }
+
+    void DrawShop(HDC dc, int gold, int fishCount, int page, int selectedOffer, const int* owned)
+    {
+        RECT panel{ 190,58,1090,660 };
+        DrawOrnatePanel(dc,panel,C(39,57,52),C(231,194,133));
+        RECT title{ 227,76,510,123 };
+        Text(dc,L"해온의 가구점",title,29,FW_BOLD,C(255,227,175),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+        RECT subtitle{ 229,118,500,144 };
+        Text(dc,L"집에 둘 물건을 골라보세요",subtitle,13,FW_NORMAL,C(190,207,177),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+
+        RoundBox(dc,520,101,556,141,C(91,73,52),C(220,184,124),9,1);
+        RECT prev{ 520,101,556,141 }; Text(dc,L"‹",prev,26,FW_BOLD,C(255,230,183),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+        RECT pageText{ 557,103,603,140 }; wchar_t pageCount[24]{}; wsprintfW(pageCount,L"%d / 3",page+1);
+        Text(dc,pageCount,pageText,13,FW_BOLD,C(226,218,185),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+        RoundBox(dc,604,101,640,141,C(91,73,52),C(220,184,124),9,1);
+        RECT next{ 604,101,640,141 }; Text(dc,L"›",next,26,FW_BOLD,C(255,230,183),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+
+        RoundBox(dc,660,96,777,144,C(69,77,57),C(207,172,111),10,1);
+        RECT goldRect{ 669,98,768,141 }; wchar_t goldText[32]{}; wsprintfW(goldText,L"%d G",gold);
+        Text(dc,goldText,goldRect,20,FW_BOLD,C(255,224,148),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+        const RECT sellBounds=ShopSellBounds();
+        RoundBox(dc,sellBounds.left,sellBounds.top,sellBounds.right,sellBounds.bottom,
+            fishCount>0?C(102,89,53):C(66,70,59),fishCount>0?C(242,207,132):C(130,132,109),10,1);
+        RECT sellText{ sellBounds.left+7,sellBounds.top+4,sellBounds.right-7,sellBounds.bottom-4 };
+        wchar_t sellLabel[48]{}; wsprintfW(sellLabel,L"물고기 판매  +%d G",fishCount*35);
+        Text(dc,fishCount>0?sellLabel:L"물고기 없음",sellText,14,FW_BOLD,
+            fishCount>0?C(255,231,170):C(172,180,157),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+        const RECT closeBounds=ShopCloseBounds();
+        RoundBox(dc,closeBounds.left,closeBounds.top,closeBounds.right,closeBounds.bottom,C(75,62,50),C(207,169,111),10,1);
+        RECT closeText{ closeBounds.left,closeBounds.top,closeBounds.right,closeBounds.bottom };
+        Text(dc,L"×",closeText,24,FW_BOLD,C(250,224,177),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+
+        for(int slot=0;slot<kOffersPerPage;++slot)
+        {
+            const int offerIndex=page*kOffersPerPage+slot;
+            const DecorOffer& offer=kDecorOffers[offerIndex];
+            const RECT bounds=OfferBounds(slot);
+            const bool selected=offerIndex==selectedOffer;
+            RoundBox(dc,bounds.left+3,bounds.top+4,bounds.right+3,bounds.bottom+5,C(31,40,39),C(31,40,39),12,1);
+            RoundBox(dc,bounds.left,bounds.top,bounds.right,bounds.bottom,
+                selected?C(76,84,64):C(53,67,59),selected?C(248,211,137):C(135,151,116),12,selected?2:1);
+            RoundBox(dc,bounds.left+8,bounds.top+8,bounds.left+117,bounds.bottom-8,C(70,78,64),C(126,142,111),8,1);
+            DrawFurniturePreview(dc,offer,bounds.left+11,bounds.top+10);
+            RECT category{ bounds.left+130,bounds.top+8,bounds.right-13,bounds.top+28 };
+            Text(dc,offer.category,category,11,FW_BOLD,offer.trimColor,DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+            RECT name{ bounds.left+130,bounds.top+27,bounds.right-13,bounds.top+51 };
+            Text(dc,offer.name,name,18,FW_BOLD,C(250,231,194),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+            RECT style{ bounds.left+130,bounds.top+50,bounds.right-13,bounds.top+71 };
+            Text(dc,offer.style,style,13,FW_NORMAL,C(199,211,183),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+            RECT price{ bounds.left+130,bounds.top+72,bounds.right-15,bounds.bottom-7 };
+            wchar_t priceText[40]{}; wsprintfW(priceText,L"%d G   ·   보유 %d개",offer.price,owned[offerIndex]);
+            Text(dc,priceText,price,13,FW_BOLD,C(255,218,141),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+            Line(dc,bounds.left+130,bounds.bottom-25,bounds.right-14,bounds.bottom-25,C(99,119,94),1);
+        }
+
+        const DecorOffer& offer=kDecorOffers[std::clamp(selectedOffer,0,kDecorOfferCount-1)];
+        RoundBox(dc,218,498,1062,638,C(46,63,56),C(150,159,119),12,1);
+        DrawFurniturePreview(dc,offer,234,520);
+        RECT selectedTitle{ 355,508,858,538 };
+        Text(dc,L"선택한 소품",selectedTitle,12,FW_BOLD,C(180,198,165),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+        wchar_t variantTitle[96]{}; wsprintfW(variantTitle,L"%s · %s",offer.name,offer.style);
+        RECT selectedName{ 355,532,861,562 };
+        Text(dc,variantTitle,selectedName,19,FW_BOLD,C(255,229,181),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+        RECT selectedNote{ 355,564,858,588 };
+        Text(dc,offer.note,selectedNote,13,FW_NORMAL,C(210,215,186),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+        RECT ownedLabel{ 355,590,858,618 };
+        wchar_t ownedText[48]{}; wsprintfW(ownedText,L"%s · 현재 보유 %d개",offer.category,owned[selectedOffer]);
+        Text(dc,ownedText,ownedLabel,12,FW_NORMAL,C(181,199,170),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+        const RECT buyBounds=ShopBuyBounds();
+        const bool canAfford=gold>=offer.price;
+        RoundBox(dc,buyBounds.left,buyBounds.top,buyBounds.right,buyBounds.bottom,
+            canAfford?C(128,91,51):C(75,72,59),canAfford?C(250,216,146):C(145,137,108),11,2);
+        RECT buyLabel{ buyBounds.left+5,buyBounds.top+4,buyBounds.right-5,buyBounds.bottom-4 };
+        Text(dc,canAfford?L"구매하기":L"골드 부족",buyLabel,18,FW_BOLD,
+            canAfford?C(255,236,193):C(184,184,161),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
     }
 
     void DrawOpenWorldMap(HDC dc, GameSeason season, float time, int playerX, int playerY,
@@ -937,8 +1179,7 @@ namespace
     void DrawWorldControls(HDC dc)
     {
         RECT controls{ 365,674,925,708 };
-        Fill(dc, 359,671,931,711,C(34,52,51));
-        Frame(dc,359,671,931,711,C(142,156,126),1);
+        RoundBox(dc,359,671,931,711,C(34,52,51),C(142,156,126),12,1);
         Text(dc,L"WASD 이동  ·  마우스 클릭 낚시/대화  ·  TAB 가방  ·  E 일시정지",controls,
             14,FW_NORMAL,C(232,225,193),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
     }
@@ -955,12 +1196,9 @@ namespace
         return L"봄";
     }
 
-    void DrawOpenWorldHud(HDC dc, GameSeason season, int shells, int objectiveStep, int fishCount, int playerX, int playerY)
+    void DrawOpenWorldHud(HDC dc, GameSeason season, int gold, int objectiveStep, int fishCount, int playerX, int playerY)
     {
-        Fill(dc, 18, 16, 370, 95, C(38,54,48));
-        Fill(dc, 24, 10, 364, 88, C(75,61,45));
-        Fill(dc, 30, 16, 358, 82, C(46,66,57));
-        Frame(dc,24,10,364,88,C(224,187,126),2);
+        DrawOrnatePanel(dc,RECT{18,9,370,95},C(43,63,56),C(224,187,126));
         RECT title{ 44,19,344,51 };
         Text(dc,L"물비늘 섬",title,23,FW_BOLD,C(255,228,176),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
         RECT seasonLabel{ 45,52,180,77 };
@@ -970,23 +1208,21 @@ namespace
         wsprintfW(fishText,L"물고기 %d마리",fishCount);
         Text(dc,fishText,fishLabel,14,FW_NORMAL,C(222,224,194),DT_SINGLELINE|DT_VCENTER|DT_RIGHT);
 
-        Fill(dc,1052,15,1253,70,C(43,57,52));
-        Frame(dc,1052,15,1253,70,C(196,163,109),1);
+        RoundBox(dc,1052,15,1253,70,C(43,57,52),C(196,163,109),12,1);
         EllipseFill(dc,1067,30,1090,53,C(242,196,95),C(118,91,55));
         RECT money{ 1097,20,1242,64 };
         wchar_t amount[40]{};
-        wsprintfW(amount,L"%d 조개",shells);
+        wsprintfW(amount,L"%d 골드",gold);
         Text(dc,amount,money,18,FW_BOLD,C(255,229,168),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
 
-        Fill(dc,19,111,383,264,C(36,52,48));
-        Frame(dc,19,111,383,264,C(172,150,103),2);
+        DrawOrnatePanel(dc,RECT{19,111,383,264},C(39,57,51),C(172,150,103));
         RECT header{ 37,120,360,153 };
         Text(dc,L"오늘의 여정",header,19,FW_BOLD,C(246,221,165),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
         const wchar_t* goals[] = {
             L"강가 오두막에서 나루를 찾아 낚시를 배워보세요.",
             L"강이나 바닷가로 가서 물을 클릭해 낚싯대를 던져보세요.",
             L"섬 반대편 시장에 있는 해온에게 물고기를 판매하세요.",
-            L"조개를 모아 플레이어의 집을 꾸밀 장식을 구매하세요.",
+            L"골드를 모아 가구점에서 마음에 드는 소품을 구매하세요.",
             L"물길과 해안선을 따라 섬을 자유롭게 탐험해보세요."
         };
         RECT goal{ 37,158,362,226 };
@@ -1010,17 +1246,14 @@ namespace
 
     void DrawPause(HDC dc)
     {
-        Fill(dc, 378, 184, 907, 537, C(27, 42, 42));
-        Fill(dc, 386, 176, 899, 529, C(88, 66, 47));
-        Fill(dc, 394, 184, 891, 521, C(49, 65, 58));
-        Frame(dc, 385, 175, 900, 530, C(226, 185, 124), 3);
+        DrawOrnatePanel(dc,RECT{378,175,902,537},C(43,60,54),C(231,190,125));
         RECT title{ 424, 205, 862, 266 };
         Text(dc, L"잠시 쉬어가기", title, 35, FW_BOLD, C(255, 226, 171), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        Line(dc,433,270,847,270,C(151,136,96),1);
         RECT controls{ 423, 283, 865, 359 };
         Text(dc, L"WASD  이동\n마우스  낚시와 대화\nTAB  인벤토리", controls, 18, FW_NORMAL,
             C(224, 222, 190), DT_LEFT | DT_WORDBREAK | DT_CENTER);
-        Fill(dc, 492, 417, 803, 481, C(107, 83, 52));
-        Frame(dc, 492, 417, 803, 481, C(229, 190, 128), 2);
+        RoundBox(dc,492,417,803,481,C(107,83,52),C(229,190,128),12,2);
         RECT resume{ 501, 420, 794, 478 };
         Text(dc, L"계속하기", resume, 22, FW_BOLD, C(255, 233, 188), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
         RECT hint{ 413, 484, 873, 511 };
@@ -1034,7 +1267,6 @@ void WorldMode::Begin(GameSeason season)
     elapsedSeconds_ = 0.0f;
     fishingTimer_ = 0.0f;
     toastSeconds_ = 5.5f;
-    toastText_ = L"물비늘섬에 도착했어요. 나루에게 말을 걸어 낚시를 배워보세요.";
     toastText_ = L"물비늘 섬에 도착했어요. 강가 오두막의 나루를 찾아 낚시를 배워보세요.";
     playerX_ = kPlayerStartX;
     playerY_ = kPlayerStartY;
@@ -1044,14 +1276,19 @@ void WorldMode::Begin(GameSeason season)
     bobberY_ = 0;
     fishCount_ = 0;
     lastFishName_ = L"아직 없음";
-    shells_ = 0;
+    gold_ = 240;
     objectiveStep_ = 0;
+    shopPage_ = 0;
+    selectedOffer_ = 0;
+    for (int& count : decorOwned_)
+        count = 0;
     guideTalked_ = false;
     firstFishSold_ = false;
     decorBought_ = false;
     paused_ = false;
     inventoryOpen_ = false;
     dialogueOpen_ = false;
+    shopOpen_ = false;
     pointerOnControl_ = false;
     dialogueAfterSale_ = false;
     fishingState_ = FishingState::Idle;
@@ -1087,7 +1324,7 @@ void WorldMode::Update(float deltaSeconds)
         }
     }
 
-    if (paused_ || inventoryOpen_ || dialogueOpen_)
+    if (paused_ || inventoryOpen_ || dialogueOpen_ || shopOpen_)
         return;
 
     float dx = (keys_[3] ? 1.0f : 0.0f) - (keys_[1] ? 1.0f : 0.0f);
@@ -1190,6 +1427,7 @@ void WorldMode::OpenDialogue(Npc npc)
 {
     dialogueNpc_ = npc;
     dialogueOpen_ = true;
+    shopOpen_ = false;
     dialogueAfterSale_ = false;
 }
 
@@ -1202,7 +1440,14 @@ void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int c
         pointerOnControl_ = false;
         return;
     }
-    if (paused_)
+    if (shopOpen_)
+    {
+        pointerOnControl_ = OfferAt(x, y, shopPage_) >= 0 ||
+            InsideRect(x, y, ShopBuyBounds()) || InsideRect(x, y, ShopSellBounds()) ||
+            InsideRect(x, y, ShopCloseBounds()) || InsideRect(x, y, ShopPreviousBounds()) ||
+            InsideRect(x, y, ShopNextBounds());
+    }
+    else if (paused_)
         pointerOnControl_ = Inside(x, y, 492, 417, 803, 481);
     else if (inventoryOpen_)
         pointerOnControl_ = Inside(x, y, 518, 477, 766, 526);
@@ -1218,6 +1463,62 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
     int y = 0;
     if (!ToCanvas(clientX, clientY, clientWidth, clientHeight, x, y))
         return;
+
+    if (shopOpen_)
+    {
+        if (InsideRect(x, y, ShopCloseBounds()))
+        {
+            shopOpen_ = false;
+            return;
+        }
+        if (InsideRect(x, y, ShopPreviousBounds()))
+        {
+            shopPage_ = (shopPage_ + 2) % 3;
+            selectedOffer_ = shopPage_ * kOffersPerPage;
+            return;
+        }
+        if (InsideRect(x, y, ShopNextBounds()))
+        {
+            shopPage_ = (shopPage_ + 1) % 3;
+            selectedOffer_ = shopPage_ * kOffersPerPage;
+            return;
+        }
+        if (InsideRect(x, y, ShopSellBounds()))
+        {
+            if (fishCount_ > 0)
+            {
+                const int earnings = fishCount_ * 35;
+                gold_ += earnings;
+                fishCount_ = 0;
+                firstFishSold_ = true;
+                objectiveStep_ = std::max(objectiveStep_, 3);
+                Notify(L"물고기를 판매했어요. 골드로 원하는 가구를 골라보세요.");
+            }
+            return;
+        }
+        const int offerIndex = OfferAt(x, y, shopPage_);
+        if (offerIndex >= 0)
+        {
+            selectedOffer_ = offerIndex;
+            return;
+        }
+        if (InsideRect(x, y, ShopBuyBounds()))
+        {
+            const DecorOffer& offer = kDecorOffers[std::clamp(selectedOffer_, 0, kDecorOfferCount - 1)];
+            if (gold_ < offer.price)
+            {
+                Notify(L"골드가 부족해요. 물고기를 낚아 시장에서 판매해보세요.");
+                return;
+            }
+            gold_ -= offer.price;
+            ++decorOwned_[selectedOffer_];
+            decorBought_ = true;
+            objectiveStep_ = std::max(objectiveStep_, 4);
+            Notify(L"구매했어요! 선택한 가구가 집 보관함에 추가됐어요.");
+            return;
+        }
+        return;
+    }
 
     if (paused_)
     {
@@ -1250,24 +1551,13 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
                 Notify(L"좋아요. 이제 부두 아래 물가를 클릭해 찌를 던져보세요.");
                 return;
             }
-            if (dialogueNpc_ == Npc::Haeon && fishCount_ > 0)
+            if (dialogueNpc_ == Npc::Haeon)
             {
-                const int sold = fishCount_;
-                fishCount_ = 0;
-                shells_ += sold * 25;
-                firstFishSold_ = true;
-                objectiveStep_ = 3;
-                dialogueAfterSale_ = true;
-                Notify(L"물고기를 팔아 조개를 받았어요. 해온에게서 화분도 살 수 있어요.");
-                return;
-            }
-            if (dialogueNpc_ == Npc::Haeon && firstFishSold_ && !decorBought_ && shells_ >= 20)
-            {
-                shells_ -= 20;
-                decorBought_ = true;
-                objectiveStep_ = 4;
-                dialogueAfterSale_ = true;
-                Notify(L"바다유리 화분을 집 앞에 놓았어요.");
+                shopOpen_ = true;
+                shopPage_ = 0;
+                selectedOffer_ = 0;
+                dialogueOpen_ = false;
+                dialogueNpc_ = Npc::None;
                 return;
             }
             dialogueOpen_ = false;
@@ -1348,6 +1638,7 @@ void WorldMode::HandleKeyDown(WPARAM key, bool isRepeat)
         {
             paused_ = false;
             dialogueOpen_ = false;
+            shopOpen_ = false;
         }
     }
     else if (key == 'E')
@@ -1357,6 +1648,7 @@ void WorldMode::HandleKeyDown(WPARAM key, bool isRepeat)
         {
             inventoryOpen_ = false;
             dialogueOpen_ = false;
+            shopOpen_ = false;
         }
     }
 }
@@ -1389,26 +1681,43 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
     const int viewHeight = static_cast<int>(kCanvasHeight * scale);
     const int offsetX = (clientWidth - viewWidth) / 2;
     const int offsetY = (clientHeight - viewHeight) / 2;
+
+    // Draw the world at a fixed pixel-art resolution, then scale it with nearest-neighbour sampling.
+    HDC worldBuffer = CreateCompatibleDC(target);
+    HBITMAP worldBitmap = CreateCompatibleBitmap(target, kCanvasWidth / 2, kCanvasHeight / 2);
+    HGDIOBJ oldWorldBitmap = SelectObject(worldBuffer, worldBitmap);
+    SetMapMode(worldBuffer, MM_ANISOTROPIC);
+    SetWindowExtEx(worldBuffer, kCanvasWidth, kCanvasHeight, nullptr);
+    SetViewportExtEx(worldBuffer, kCanvasWidth / 2, kCanvasHeight / 2, nullptr);
+    SetViewportOrgEx(worldBuffer, -cameraX_ / 2, -cameraY_ / 2, nullptr);
+    DrawOpenWorldMap(worldBuffer, season_, elapsedSeconds_, playerX_, playerY_, bobberX_, bobberY_,
+        fishCount_, objectiveStep_, decorBought_, fishingState_, cameraX_, cameraY_);
+    SetMapMode(worldBuffer, MM_TEXT);
+    SetViewportOrgEx(worldBuffer, 0, 0, nullptr);
+    SetStretchBltMode(buffer, COLORONCOLOR);
+    StretchBlt(buffer, offsetX, offsetY, viewWidth, viewHeight,
+        worldBuffer, 0, 0, kCanvasWidth / 2, kCanvasHeight / 2, SRCCOPY);
+    SelectObject(worldBuffer, oldWorldBitmap);
+    DeleteObject(worldBitmap);
+    DeleteDC(worldBuffer);
+
     SetMapMode(buffer, MM_ANISOTROPIC);
     SetWindowExtEx(buffer, kCanvasWidth, kCanvasHeight, nullptr);
     SetViewportExtEx(buffer, viewWidth, viewHeight, nullptr);
-    SetViewportOrgEx(buffer, offsetX - static_cast<int>(cameraX_ * scale),
-        offsetY - static_cast<int>(cameraY_ * scale), nullptr);
-    DrawOpenWorldMap(buffer, season_, elapsedSeconds_, playerX_, playerY_, bobberX_, bobberY_,
-        fishCount_, objectiveStep_, decorBought_, fishingState_, cameraX_, cameraY_);
     SetViewportOrgEx(buffer, offsetX, offsetY, nullptr);
-    DrawOpenWorldHud(buffer, season_, shells_, objectiveStep_, fishCount_, playerX_, playerY_);
+    DrawOpenWorldHud(buffer, season_, gold_, objectiveStep_, fishCount_, playerX_, playerY_);
     DrawWorldControls(buffer);
     if (dialogueOpen_)
-        DrawDialogue(buffer, dialogueNpc_, guideTalked_, fishCount_, firstFishSold_, decorBought_, shells_);
+        DrawDialogue(buffer, dialogueNpc_, guideTalked_, fishCount_, firstFishSold_, decorBought_, gold_);
     if (inventoryOpen_)
-        DrawInventory(buffer, lastFishName_, fishCount_);
+        DrawInventory(buffer, lastFishName_, fishCount_, gold_);
     if (paused_)
         DrawPause(buffer);
-    if (toastSeconds_ > 0.0f && !dialogueOpen_ && !inventoryOpen_ && !paused_)
+    if (shopOpen_)
+        DrawShop(buffer, gold_, fishCount_, shopPage_, selectedOffer_, decorOwned_);
+    if (toastSeconds_ > 0.0f && !dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_)
     {
-        Fill(buffer, 380, 112, 902, 157, C(37, 55, 51));
-        Frame(buffer, 380, 112, 902, 157, C(191, 164, 112), 1);
+        RoundBox(buffer,380,112,902,157,C(37,55,51),C(191,164,112),12,1);
         RECT toast{ 390, 115, 892, 154 };
         Text(buffer, toastText_, toast, 16, FW_BOLD, C(248, 229, 185), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
     }

@@ -767,6 +767,114 @@ namespace
         Text(dc, L"게임 시작은 다음 단계에서 연결됩니다.", startLater, 14, FW_NORMAL,
             C(164, 185, 154), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
     }
+
+    void DrawGameExplanation(HDC dc, float time, GameSeason season, int hover)
+    {
+        const SeasonInfo& info = InfoFor(season);
+        DrawScene(dc, time, season);
+
+        Fill(dc, 31, 28, 1246, 127, C(30, 47, 48));
+        Fill(dc, 37, 23, 1240, 119, C(81, 66, 51));
+        Fill(dc, 43, 29, 1234, 113, C(45, 63, 59));
+        Frame(dc, 39, 25, 1238, 117, C(222, 184, 124), 3);
+        RECT heading{ 69, 38, 847, 83 };
+        Text(dc, L"물비늘섬에 오신 걸 환영해요", heading, 35, FW_BOLD,
+            C(255, 226, 173), DT_SINGLELINE | DT_VCENTER | DT_LEFT);
+
+        const wchar_t* seasonLine = L"";
+        switch (season)
+        {
+        case GameSeason::Spring:
+            seasonLine = L"벚꽃잎이 물 위를 떠다니는 봄날, 섬에서의 새로운 생활이 시작됩니다.";
+            break;
+        case GameSeason::Summer:
+            seasonLine = L"햇살이 부서지는 푸른 만에서 여름의 첫 낚시를 시작합니다.";
+            break;
+        case GameSeason::Autumn:
+            seasonLine = L"단풍잎이 하구로 흘러드는 가을, 물고기들이 섬으로 돌아옵니다.";
+            break;
+        case GameSeason::Winter:
+            seasonLine = L"눈 내리는 포구에서 고요한 겨울 바다의 물결을 살펴봅니다.";
+            break;
+        }
+        RECT seasonDescription{ 72, 79, 955, 109 };
+        Text(dc, seasonLine, seasonDescription, 16, FW_NORMAL,
+            C(203, 214, 184), DT_SINGLELINE | DT_VCENTER | DT_LEFT);
+
+        Fill(dc, 1035, 47, 1208, 100, C(64, 80, 65));
+        Frame(dc, 1035, 47, 1208, 100, info.accent, 2);
+        RECT seasonLabel{ 1045, 49, 1198, 70 };
+        Text(dc, L"시작 계절", seasonLabel, 13, FW_NORMAL, C(191, 202, 171), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        RECT seasonValue{ 1045, 69, 1198, 97 };
+        Text(dc, info.name, seasonValue, 23, FW_BOLD, info.lightAccent, DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+
+        // Story and goals panel.
+        Fill(dc, 38, 157, 757, 590, C(27, 42, 43));
+        Fill(dc, 46, 151, 749, 582, C(89, 68, 49));
+        Fill(dc, 54, 159, 741, 574, C(48, 65, 59));
+        Frame(dc, 45, 150, 750, 583, C(225, 185, 123), 3);
+        Frame(dc, 60, 165, 735, 568, C(132, 151, 117), 1);
+        RECT storyHeading{ 88, 180, 700, 227 };
+        Text(dc, L"낡은 집과 오래된 낚시 일지", storyHeading, 27, FW_BOLD,
+            C(248, 221, 167), DT_SINGLELINE | DT_VCENTER | DT_LEFT);
+        RECT storyBody{ 91, 233, 699, 329 };
+        Text(dc,
+            L"오래 비어 있던 집을 돌보고, 계절마다 달라지는 섬을 자유롭게 둘러보세요. 바다와 강에서 물고기를 낚아 일지를 채우고, 항구 상인에게 팔아 집을 꾸밀 수 있습니다. 물고기와 함께 발견되는 오래된 흔적은 섬의 비밀로 이어집니다.",
+            storyBody, 19, FW_NORMAL, C(224, 222, 190), DT_WORDBREAK | DT_LEFT | DT_TOP);
+        Line(dc, 89, 342, 705, 342, C(151, 131, 93), 2);
+
+        RECT goalHeading{ 89, 356, 704, 396 };
+        Text(dc, L"섬에서 해볼 일", goalHeading, 22, FW_BOLD, C(239, 218, 173), DT_SINGLELINE | DT_VCENTER | DT_LEFT);
+        const wchar_t* goals[] = {
+            L"계절마다 다른 물고기를 찾아 도감을 채우기",
+            L"물고기를 팔아 나만의 집으로 꾸미기",
+            L"낚시 일지의 단서로 섬의 비밀 알아가기"
+        };
+        for (int i = 0; i < 3; ++i)
+        {
+            const int y = 405 + i * 48;
+            Pixel(dc, 96, y + 13, 9, info.lightAccent);
+            RECT goalRect{ 119, y, 700, y + 37 };
+            Text(dc, goals[i], goalRect, 18, FW_NORMAL, C(217, 220, 187), DT_SINGLELINE | DT_VCENTER | DT_LEFT);
+        }
+        RECT seasonNote{ 88, 548, 705, 568 };
+        Text(dc, info.landscape, seasonNote, 14, FW_NORMAL, info.lightAccent, DT_SINGLELINE | DT_VCENTER | DT_LEFT);
+
+        // Controls panel.
+        Fill(dc, 777, 157, 1240, 590, C(27, 42, 43));
+        Fill(dc, 785, 151, 1232, 582, C(89, 68, 49));
+        Fill(dc, 793, 159, 1224, 574, C(48, 65, 59));
+        Frame(dc, 784, 150, 1233, 583, C(225, 185, 123), 3);
+        Frame(dc, 799, 165, 1218, 568, C(132, 151, 117), 1);
+        RECT controlsHeading{ 827, 180, 1190, 224 };
+        Text(dc, L"기본 조작", controlsHeading, 27, FW_BOLD, C(248, 221, 167), DT_SINGLELINE | DT_VCENTER | DT_LEFT);
+        Line(dc, 827, 231, 1194, 231, C(151, 131, 93), 2);
+
+        const wchar_t* keys[] = { L"W  A  S  D", L"마우스", L"TAB", L"E" };
+        const wchar_t* actions[] = { L"캐릭터 이동", L"낚시와 상호작용", L"인벤토리 열기", L"일시정지" };
+        for (int i = 0; i < 4; ++i)
+        {
+            const int y = 250 + i * 62;
+            Fill(dc, 829, y, 967, y + 45, C(73, 78, 63));
+            Frame(dc, 829, y, 967, y + 45, C(177, 154, 111), 1);
+            RECT keyRect{ 834, y + 2, 962, y + 42 };
+            Text(dc, keys[i], keyRect, i == 0 ? 19 : 17, FW_BOLD, C(255, 229, 178), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+            RECT actionRect{ 986, y + 2, 1195, y + 42 };
+            Text(dc, actions[i], actionRect, 18, FW_NORMAL, C(225, 221, 190), DT_SINGLELINE | DT_VCENTER | DT_LEFT);
+        }
+
+        const RECT backBounds{ 54, 620, 356, 682 };
+        Fill(dc, backBounds.left + 4, backBounds.top + 5, backBounds.right + 4, backBounds.bottom + 7, C(28, 40, 41));
+        Fill(dc, backBounds.left, backBounds.top, backBounds.right, backBounds.bottom,
+            hover == 20 ? C(112, 81, 52) : C(83, 66, 51));
+        Frame(dc, backBounds.left, backBounds.top, backBounds.right, backBounds.bottom,
+            hover == 20 ? C(251, 218, 151) : C(220, 183, 123), 2);
+        RECT backText{ 69, 623, 343, 679 };
+        Text(dc, L"계절 선택으로 돌아가기", backText, 20, FW_BOLD, C(250, 230, 191), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        RECT nextStep{ 390, 624, 1223, 682 };
+        Text(dc, L"실제 섬 탐험 장면은 다음 단계에서 이어집니다.", nextStep, 16, FW_NORMAL,
+            C(225, 226, 199), DT_SINGLELINE | DT_VCENTER | DT_RIGHT);
+    }
 }
 
 void TitleMode::Update(float deltaSeconds)
@@ -803,6 +911,11 @@ int TitleMode::ControlAt(int x, int y) const
         if (in(904, 143, 951, 188) || in(496, 486, 790, 548)) return 6;
         if (in(755, 273, 872, 321)) return 4;
         if (in(755, 354, 872, 402)) return 5;
+        return 0;
+    }
+    if (explanationOpen_)
+    {
+        if (in(54, 620, 356, 682)) return 20;
         return 0;
     }
     if (seasonSelectionOpen_)
@@ -858,13 +971,25 @@ TitleAction TitleMode::HandleMouseClick(int clientX, int clientY, int clientWidt
         else if (control == 5) effectsEnabled_ = !effectsEnabled_;
         else if (control == 6) settingsOpen_ = false;
     }
+    else if (explanationOpen_)
+    {
+        if (control == 20)
+        {
+            explanationOpen_ = false;
+            seasonSelectionOpen_ = true;
+            previewSeason_ = selectedSeason_;
+            hoverControl_ = 0;
+        }
+    }
     else if (seasonSelectionOpen_)
     {
         if (control >= 10 && control <= 13)
         {
             selectedSeason_ = static_cast<GameSeason>(control - 10);
             previewSeason_ = selectedSeason_;
-            hoverControl_ = control;
+            seasonSelectionOpen_ = false;
+            explanationOpen_ = true;
+            hoverControl_ = 0;
         }
         else if (control == 14)
         {
@@ -909,7 +1034,11 @@ void TitleMode::Draw(HDC target, int clientWidth, int clientHeight) const
     SetViewportExtEx(buffer, viewWidth, viewHeight, nullptr);
     SetViewportOrgEx(buffer, offsetX, offsetY, nullptr);
 
-    if (seasonSelectionOpen_)
+    if (explanationOpen_)
+    {
+        DrawGameExplanation(buffer, elapsedSeconds_, selectedSeason_, hoverControl_);
+    }
+    else if (seasonSelectionOpen_)
     {
         const int hoveredSeason = (hoverControl_ >= 10 && hoverControl_ <= 13)
             ? hoverControl_ - 10 : static_cast<int>(selectedSeason_);

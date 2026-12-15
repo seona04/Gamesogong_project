@@ -35,6 +35,7 @@ private:
     int hoverControl_ = 0;
     bool settingsOpen_ = false;
     bool seasonSelectionOpen_ = false;
+    bool explanationOpen_ = false;
     bool musicEnabled_ = true;
     bool effectsEnabled_ = true;
     bool pointerOnControl_ = false;

@@ -175,6 +175,11 @@ namespace
     RECT ShopCloseBounds() { return RECT{ 1030, 87, 1080, 137 }; }
     RECT ShopPreviousBounds() { return RECT{ 520, 101, 556, 141 }; }
     RECT ShopNextBounds() { return RECT{ 604, 101, 640, 141 }; }
+    RECT MiniMapBounds() { return RECT{ 1046, 505, 1261, 664 }; }
+    RECT MiniMapArea() { return RECT{ 1056, 514, 1251, 655 }; }
+    RECT WorldMapPanel() { return RECT{ 91, 38, 1189, 682 }; }
+    RECT WorldMapArea() { return RECT{ 116, 81, 1164, 640 }; }
+    RECT WorldMapClose() { return RECT{ 1118, 51, 1170, 103 }; }
 
     int OfferAt(int x, int y, int page)
     {
@@ -1181,6 +1186,158 @@ namespace
         }
     }
 
+    void DrawMapHouseIcon(HDC dc, int x, int y, int scale, COLORREF wall, COLORREF roof)
+    {
+        EllipseFill(dc,x-10*scale,y+5*scale,x+11*scale,y+10*scale,C(47,61,49),C(47,61,49));
+        Fill(dc,x-7*scale,y-3*scale,x+7*scale,y+7*scale,wall);
+        Frame(dc,x-7*scale,y-3*scale,x+7*scale,y+7*scale,C(54,57,47),std::max(1,scale/2));
+        POINT roofShape[]={{x-10*scale,y-3*scale},{x,y-11*scale},{x+10*scale,y-3*scale},{x+7*scale,y-1*scale},{x,y-7*scale},{x-7*scale,y-1*scale}};
+        Poly(dc,roofShape,6,roof,C(54,51,43));
+        Fill(dc,x-2*scale,y+2*scale,x+2*scale,y+7*scale,C(94,66,47));
+    }
+
+    void DrawMapPersonIcon(HDC dc, int x, int y, int scale, COLORREF coat, COLORREF accent)
+    {
+        const int r=std::max(2,scale*8);
+        EllipseFill(dc,x-r,y-r,x+r,y+r,C(41,52,47),C(235,222,183));
+        EllipseFill(dc,x-scale*3,y-scale*6,x+scale*3,y,C(229,181,132),C(73,58,48));
+        Fill(dc,x-scale*5,y+scale,x+scale*5,y+scale*7,coat);
+        Fill(dc,x-scale*2,y+scale,x+scale*2,y+scale*7,accent);
+    }
+
+    void DrawMapMarketIcon(HDC dc, int x, int y, int scale)
+    {
+        EllipseFill(dc,x-12*scale,y+5*scale,x+13*scale,y+11*scale,C(47,60,49),C(47,60,49));
+        Fill(dc,x-9*scale,y-4*scale,x+9*scale,y+7*scale,C(177,132,78));
+        Frame(dc,x-9*scale,y-4*scale,x+9*scale,y+7*scale,C(61,53,43),std::max(1,scale/2));
+        Fill(dc,x-12*scale,y-8*scale,x+12*scale,y-3*scale,C(67,82,70));
+        for(int i=0;i<4;++i)
+            Fill(dc,x-11*scale+i*6*scale,y-8*scale,x-6*scale+i*6*scale,y-3*scale,
+                i%2?C(206,128,85):C(239,211,155));
+        Fill(dc,x-2*scale,y+1*scale,x+2*scale,y+7*scale,C(92,61,44));
+    }
+
+    void DrawMapPlayerIcon(HDC dc, int x, int y, int scale)
+    {
+        const int r=std::max(3,scale*10);
+        EllipseFill(dc,x-r,y-r,x+r,y+r,C(255,222,132),C(70,55,39));
+        POINT pointer[]={{x,y-r+2},{x+r/2,y+r/3},{x,y+r/2},{x-r/2,y+r/3}};
+        Poly(dc,pointer,4,C(255,247,209),C(83,66,43));
+        Pixel(dc,x-1,y-1,3,C(218,142,65));
+    }
+
+    void DrawMapGeography(HDC dc, RECT bounds, GameSeason season, float time,
+        int playerX, int playerY, bool showLandmarks)
+    {
+        const WorldPalette palette=PaletteFor(season);
+        const int boundsWidth=bounds.right-bounds.left;
+        const int boundsHeight=bounds.bottom-bounds.top;
+        const float fit=std::min(boundsWidth/static_cast<float>(kWorldWidth),boundsHeight/static_cast<float>(kWorldHeight));
+        const int viewWidth=static_cast<int>(kWorldWidth*fit);
+        const int viewHeight=static_cast<int>(kWorldHeight*fit);
+        const int viewX=bounds.left+(boundsWidth-viewWidth)/2;
+        const int viewY=bounds.top+(boundsHeight-viewHeight)/2;
+        const int saved=SaveDC(dc);
+        IntersectClipRect(dc,bounds.left,bounds.top,bounds.right,bounds.bottom);
+        SetMapMode(dc,MM_ANISOTROPIC);
+        SetWindowExtEx(dc,kWorldWidth,kWorldHeight,nullptr);
+        SetViewportExtEx(dc,viewWidth,viewHeight,nullptr);
+        SetViewportOrgEx(dc,viewX,viewY,nullptr);
+
+        Fill(dc,0,0,kWorldWidth,kWorldHeight,palette.water);
+        POINT shore[]={{0,0},{3590,0},{3580,330},{3525,610},{3550,880},{3490,1120},
+            {3540,1410},{3475,1670},{3500,1850},{3415,1935},{3360,2020},{3250,2075},
+            {3070,2100},{2870,2075},{2670,2125},{2420,2085},{2200,2130},{1980,2090},
+            {1750,2130},{1510,2085},{1280,2120},{1020,2075},{790,2125},{570,2080},
+            {340,2110},{120,2070},{0,2080}};
+        Poly(dc,shore,static_cast<int>(std::size(shore)),palette.sand,palette.sand);
+        POINT island[]={{35,20},{3545,20},{3535,330},{3480,610},{3505,880},{3445,1120},
+            {3495,1410},{3430,1650},{3450,1820},{3350,1900},{3300,1960},{3180,2000},
+            {3020,2015},{2860,1995},{2660,2040},{2430,2005},{2210,2050},{1980,2015},
+            {1750,2050},{1520,2010},{1290,2045},{1035,2005},{800,2050},{580,2010},
+            {350,2040},{130,2005},{35,2010}};
+        Poly(dc,island,static_cast<int>(std::size(island)),palette.grass,palette.grass);
+
+        const POINT westRoad[]={{390,810},{720,840},{1050,855},{1330,905},{1580,1010},{1770,1160}};
+        const POINT eastRoad[]={{1770,1160},{2080,1190},{2250,1270},{2460,1370},{2660,1260},{2780,1030},{2900,830},{3030,630}};
+        const POINT northRoad[]={{570,790},{900,690},{1280,620},{1680,620},{2070,665},{2460,720},{2780,660},{3030,630}};
+        const int roadWidth=showLandmarks?54:92;
+        DrawRoad(dc,westRoad,static_cast<int>(std::size(westRoad)),palette.path,roadWidth);
+        DrawRoad(dc,eastRoad,static_cast<int>(std::size(eastRoad)),palette.path,roadWidth);
+        DrawRoad(dc,northRoad,static_cast<int>(std::size(northRoad)),palette.path,roadWidth);
+        DrawRiver(dc,palette,time);
+
+        // Forest patches read as textured green clearings without covering the route or water.
+        for(const POINT grove : { POINT{410,350},POINT{850,365},POINT{1110,570},POINT{1270,1450},
+            POINT{2340,430},POINT{2860,1180},POINT{3250,1280},POINT{900,1740} })
+        {
+            EllipseFill(dc,grove.x-155,grove.y-84,grove.x+155,grove.y+84,palette.tree,C(74,108,74));
+            for(int leaf=0;leaf<5;++leaf)
+                EllipseFill(dc,grove.x-120+leaf*52,grove.y-58+(leaf%2)*34,
+                    grove.x-78+leaf*52,grove.y-17+(leaf%2)*34,palette.treeLight,palette.tree);
+        }
+
+        if(showLandmarks)
+        {
+            const float worldPerPixel=kWorldWidth/static_cast<float>(viewWidth);
+            const int iconScale=std::max(1,static_cast<int>(20.0f*worldPerPixel/16.0f));
+            DrawMapHouseIcon(dc,kHomeX,kHomeY,iconScale,C(224,176,111),C(116,79,55));
+            DrawMapHouseIcon(dc,kNaruHutX,kNaruHutY,iconScale,C(142,188,170),C(67,95,83));
+            DrawMapPersonIcon(dc,kNaruX,kNaruY,iconScale,C(43,135,139),C(240,204,123));
+            DrawMapMarketIcon(dc,kMarketX,kMarketY,iconScale);
+            DrawMapPersonIcon(dc,kHaeonX,kHaeonY,iconScale,C(151,97,64),C(229,203,155));
+            DrawMapHouseIcon(dc,kDalsuHouseX,kDalsuHouseY,iconScale,C(182,159,117),C(74,86,91));
+            DrawMapPersonIcon(dc,kDalsuX,kDalsuY,iconScale,C(47,64,88),C(61,128,129));
+            const int s=iconScale;
+            Fill(dc,kLighthouseX-2*s,kLighthouseY-8*s,kLighthouseX+2*s,kLighthouseY+5*s,C(226,211,173));
+            POINT light[]={{kLighthouseX-5*s,kLighthouseY-6*s},{kLighthouseX,kLighthouseY-12*s},
+                {kLighthouseX+5*s,kLighthouseY-6*s},{kLighthouseX+3*s,kLighthouseY-4*s},{kLighthouseX-3*s,kLighthouseY-4*s}};
+            Poly(dc,light,5,C(233,218,174),C(79,76,62));
+            EllipseFill(dc,kLighthouseX-2*s,kLighthouseY-10*s,kLighthouseX+2*s,kLighthouseY-6*s,C(255,224,136),C(100,82,51));
+        }
+        const float worldPerPixel=kWorldWidth/static_cast<float>(viewWidth);
+        const int playerScale=std::max(1,static_cast<int>((showLandmarks?20.0f:8.0f)*worldPerPixel/16.0f));
+        DrawMapPlayerIcon(dc,playerX,playerY,playerScale);
+        RestoreDC(dc,saved);
+    }
+
+    void DrawMiniMap(HDC dc, GameSeason season, float time, int playerX, int playerY)
+    {
+        const RECT panel=MiniMapBounds();
+        DrawOrnatePanel(dc,panel,C(43,59,53),C(226,189,128));
+        const RECT area=MiniMapArea();
+        RoundBox(dc,area.left,area.top,area.right,area.bottom,PaletteFor(season).water,C(210,188,137),8,1);
+        DrawMapGeography(dc,area,season,time,playerX,playerY,false);
+        // A small lens glyph hints that this map can be enlarged; it uses only pictograms.
+        EllipseFill(dc,panel.right-38,panel.top+12,panel.right-20,panel.top+30,C(57,73,62),C(233,197,132));
+        EllipseFill(dc,panel.right-34,panel.top+16,panel.right-24,panel.top+26,C(203,224,196),C(203,224,196));
+        Line(dc,panel.right-23,panel.top+27,panel.right-17,panel.top+33,C(233,197,132),3);
+    }
+
+    void DrawWorldMapOverlay(HDC dc, GameSeason season, float time, int playerX, int playerY)
+    {
+        Fill(dc,0,0,kCanvasWidth,kCanvasHeight,C(20,31,34));
+        for(int i=0;i<24;++i)
+            Pixel(dc,35+(i*97)%1210,26+(i*53)%664,2+(i%2),i%3?C(62,83,75):C(132,112,76));
+        const RECT panel=WorldMapPanel();
+        DrawOrnatePanel(dc,panel,C(39,56,51),C(232,193,128));
+        const RECT area=WorldMapArea();
+        RoundBox(dc,area.left-4,area.top-4,area.right+4,area.bottom+4,C(57,66,55),C(178,157,112),10,1);
+        RoundBox(dc,area.left,area.top,area.right,area.bottom,PaletteFor(season).water,C(210,188,137),7,1);
+        DrawMapGeography(dc,area,season,time,playerX,playerY,true);
+
+        // Text-free compass rose and close glyph.
+        const int cx=145,cy=62;
+        POINT compass[]={{cx,cy-16},{cx+5,cy-3},{cx+16,cy},{cx+5,cy+4},
+            {cx,cy+16},{cx-5,cy+4},{cx-16,cy},{cx-5,cy-3}};
+        Poly(dc,compass,8,C(220,193,139),C(79,74,57));
+        Pixel(dc,cx-2,cy-2,5,C(49,68,61));
+        const RECT close=WorldMapClose();
+        RoundBox(dc,close.left,close.top,close.right,close.bottom,C(76,63,51),C(219,180,120),10,1);
+        Line(dc,close.left+17,close.top+17,close.right-17,close.bottom-17,C(250,224,177),3);
+        Line(dc,close.right-17,close.top+17,close.left+17,close.bottom-17,C(250,224,177),3);
+    }
+
     void DrawWorldControls(HDC dc)
     {
         RECT controls{ 365,674,925,708 };
@@ -1294,6 +1451,7 @@ void WorldMode::Begin(GameSeason season)
     inventoryOpen_ = false;
     dialogueOpen_ = false;
     shopOpen_ = false;
+    mapOpen_ = false;
     pointerOnControl_ = false;
     dialogueAfterSale_ = false;
     fishingState_ = FishingState::Idle;
@@ -1309,7 +1467,7 @@ void WorldMode::Update(float deltaSeconds)
     if (toastSeconds_ > 0.0f)
         toastSeconds_ = std::max(0.0f, toastSeconds_ - deltaSeconds);
 
-    if (paused_ || inventoryOpen_ || dialogueOpen_ || shopOpen_)
+    if (paused_ || inventoryOpen_ || dialogueOpen_ || shopOpen_ || mapOpen_)
         return;
 
     if (fishingState_ == FishingState::Waiting)
@@ -1445,7 +1603,9 @@ void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int c
         pointerOnControl_ = false;
         return;
     }
-    if (shopOpen_)
+    if (mapOpen_)
+        pointerOnControl_ = InsideRect(x,y,WorldMapPanel());
+    else if (shopOpen_)
     {
         pointerOnControl_ = OfferAt(x, y, shopPage_) >= 0 ||
             InsideRect(x, y, ShopBuyBounds()) || InsideRect(x, y, ShopSellBounds()) ||
@@ -1458,6 +1618,8 @@ void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int c
         pointerOnControl_ = Inside(x, y, 518, 477, 766, 526);
     else if (dialogueOpen_)
         pointerOnControl_ = Inside(x, y, 771, 624, 1207, 672);
+    else if (InsideRect(x,y,MiniMapBounds()))
+        pointerOnControl_ = true;
     else
         pointerOnControl_ = NpcAt(x + cameraX_, y + cameraY_) != 0;
 }
@@ -1468,6 +1630,18 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
     int y = 0;
     if (!ToCanvas(clientX, clientY, clientWidth, clientHeight, x, y))
         return;
+
+    if (mapOpen_)
+    {
+        if (InsideRect(x,y,WorldMapClose()) || !InsideRect(x,y,WorldMapPanel()))
+            mapOpen_ = false;
+        return;
+    }
+    if (InsideRect(x,y,MiniMapBounds()))
+    {
+        mapOpen_ = true;
+        return;
+    }
 
     if (shopOpen_)
     {
@@ -1637,6 +1811,11 @@ void WorldMode::HandleKeyDown(WPARAM key, bool isRepeat)
     if (key == 'D' || key == VK_RIGHT) keys_[3] = true;
     if (isRepeat)
         return;
+    if (key == VK_ESCAPE && mapOpen_)
+    {
+        mapOpen_ = false;
+        return;
+    }
     if (key == VK_TAB)
     {
         inventoryOpen_ = !inventoryOpen_;
@@ -1645,16 +1824,23 @@ void WorldMode::HandleKeyDown(WPARAM key, bool isRepeat)
             paused_ = false;
             dialogueOpen_ = false;
             shopOpen_ = false;
+            mapOpen_ = false;
         }
     }
     else if (key == 'E')
     {
+        if (mapOpen_)
+        {
+            mapOpen_ = false;
+            return;
+        }
         paused_ = !paused_;
         if (paused_)
         {
             inventoryOpen_ = false;
             dialogueOpen_ = false;
             shopOpen_ = false;
+            mapOpen_ = false;
         }
     }
 }
@@ -1713,19 +1899,28 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
     SetViewportOrgEx(buffer, offsetX, offsetY, nullptr);
     DrawOpenWorldHud(buffer, season_, gold_, objectiveStep_, fishCount_, playerX_, playerY_);
     DrawWorldControls(buffer);
-    if (dialogueOpen_)
-        DrawDialogue(buffer, dialogueNpc_, guideTalked_, fishCount_, firstFishSold_, decorBought_, gold_);
-    if (inventoryOpen_)
-        DrawInventory(buffer, lastFishName_, fishCount_, gold_);
-    if (paused_)
-        DrawPause(buffer);
-    if (shopOpen_)
-        DrawShop(buffer, gold_, fishCount_, shopPage_, selectedOffer_, decorOwned_);
-    if (toastSeconds_ > 0.0f && !dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_)
+    if (mapOpen_)
     {
-        RoundBox(buffer,380,112,902,157,C(37,55,51),C(191,164,112),12,1);
-        RECT toast{ 390, 115, 892, 154 };
-        Text(buffer, toastText_, toast, 16, FW_BOLD, C(248, 229, 185), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        DrawWorldMapOverlay(buffer,season_,elapsedSeconds_,playerX_,playerY_);
+    }
+    else
+    {
+        if (!dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_)
+            DrawMiniMap(buffer,season_,elapsedSeconds_,playerX_,playerY_);
+        if (dialogueOpen_)
+            DrawDialogue(buffer, dialogueNpc_, guideTalked_, fishCount_, firstFishSold_, decorBought_, gold_);
+        if (inventoryOpen_)
+            DrawInventory(buffer, lastFishName_, fishCount_, gold_);
+        if (paused_)
+            DrawPause(buffer);
+        if (shopOpen_)
+            DrawShop(buffer, gold_, fishCount_, shopPage_, selectedOffer_, decorOwned_);
+        if (toastSeconds_ > 0.0f && !dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_)
+        {
+            RoundBox(buffer,380,112,902,157,C(37,55,51),C(191,164,112),12,1);
+            RECT toast{ 390, 115, 892, 154 };
+            Text(buffer, toastText_, toast, 16, FW_BOLD, C(248, 229, 185), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        }
     }
 
     SetMapMode(buffer, MM_TEXT);

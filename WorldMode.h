@@ -62,6 +62,7 @@ private:
     bool inventoryOpen_ = false;
     bool dialogueOpen_ = false;
     bool shopOpen_ = false;
+    bool mapOpen_ = false;
     bool pointerOnControl_ = false;
     bool dialogueAfterSale_ = false;
     FishingState fishingState_ = FishingState::Idle;

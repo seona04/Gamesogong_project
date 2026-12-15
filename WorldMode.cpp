@@ -302,7 +302,7 @@ namespace
     {
         return CreateFontW(height, 0, 0, 0, weight, FALSE, FALSE, FALSE,
             HANGUL_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-            CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Malgun Gothic");
+            ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Malgun Gothic");
     }
 
     void Text(HDC dc, const wchar_t* value, RECT rect, int height, int weight, COLORREF color, UINT format)
@@ -2350,21 +2350,21 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
     }
     else
     {
-        // Draw the world at a fixed pixel-art resolution, then scale it with nearest-neighbour sampling.
+        // Render the world at canvas resolution so small signs and nameplates keep full glyph detail.
         HDC worldBuffer = CreateCompatibleDC(target);
-        HBITMAP worldBitmap = CreateCompatibleBitmap(target, kCanvasWidth / 2, kCanvasHeight / 2);
+        HBITMAP worldBitmap = CreateCompatibleBitmap(target, kCanvasWidth, kCanvasHeight);
         HGDIOBJ oldWorldBitmap = SelectObject(worldBuffer, worldBitmap);
         SetMapMode(worldBuffer, MM_ANISOTROPIC);
         SetWindowExtEx(worldBuffer, kCanvasWidth, kCanvasHeight, nullptr);
-        SetViewportExtEx(worldBuffer, kCanvasWidth / 2, kCanvasHeight / 2, nullptr);
-        SetViewportOrgEx(worldBuffer, -cameraX_ / 2, -cameraY_ / 2, nullptr);
+        SetViewportExtEx(worldBuffer, kCanvasWidth, kCanvasHeight, nullptr);
+        SetViewportOrgEx(worldBuffer, -cameraX_, -cameraY_, nullptr);
         DrawOpenWorldMap(worldBuffer, season_, elapsedSeconds_, playerX_, playerY_, bobberX_, bobberY_,
             fishCount_, objectiveStep_, decorBought_, fishingState_, cameraX_, cameraY_);
         SetMapMode(worldBuffer, MM_TEXT);
         SetViewportOrgEx(worldBuffer, 0, 0, nullptr);
         SetStretchBltMode(buffer, COLORONCOLOR);
         StretchBlt(buffer, offsetX, offsetY, viewWidth, viewHeight,
-            worldBuffer, 0, 0, kCanvasWidth / 2, kCanvasHeight / 2, SRCCOPY);
+            worldBuffer, 0, 0, kCanvasWidth, kCanvasHeight, SRCCOPY);
         SelectObject(worldBuffer, oldWorldBitmap);
         DeleteObject(worldBitmap);
         DeleteDC(worldBuffer);

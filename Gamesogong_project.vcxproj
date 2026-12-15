@@ -84,11 +84,19 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="TitleMode.cpp" />
     <ClCompile Include="HouseInteriorMode.cpp" />
+    <ClCompile Include="NpcInteriorMode.cpp" />
+    <ClCompile Include="NaruHutMode.cpp" />
+    <ClCompile Include="HaeonShopMode.cpp" />
+    <ClCompile Include="DalsuHouseMode.cpp" />
     <ClCompile Include="WorldMode.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="TitleMode.h" />
     <ClInclude Include="HouseInteriorMode.h" />
+    <ClInclude Include="NpcInteriorMode.h" />
+    <ClInclude Include="NaruHutMode.h" />
+    <ClInclude Include="HaeonShopMode.h" />
+    <ClInclude Include="DalsuHouseMode.h" />
     <ClInclude Include="WorldMode.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -2,6 +2,9 @@
 
 #include "TitleMode.h"
 #include "HouseInteriorMode.h"
+#include "NaruHutMode.h"
+#include "HaeonShopMode.h"
+#include "DalsuHouseMode.h"
 
 class WorldMode
 {
@@ -80,6 +83,7 @@ private:
     bool shopOpen_ = false;
     bool rodUpgradeOpen_ = false;
     bool insideHome_ = false;
+    bool insideNpcBuilding_ = false;
     bool mapOpen_ = false;
     bool pointerOnControl_ = false;
     bool dialogueAfterSale_ = false;
@@ -88,15 +92,20 @@ private:
     WaterZone fishingZone_ = WaterZone::None;
     Npc dialogueNpc_ = Npc::None;
     HouseInteriorMode houseInterior_;
+    NaruHutMode naruHut_;
+    HaeonShopMode haeonShop_;
+    DalsuHouseMode dalsuHouse_;
     const wchar_t* toastText_ = L"";
     const wchar_t* lastFishName_ = L"";
 
     bool ToCanvas(int clientX, int clientY, int clientWidth, int clientHeight, int& canvasX, int& canvasY) const;
     WaterZone WaterAt(int x, int y) const;
-    int NpcAt(int x, int y) const;
+    int BuildingAt(int x, int y) const;
     int FruitPatchAt(int x, int y) const;
     int RollFishRarity();
-    bool IsNearNpc(Npc npc) const;
+    bool IsNearBuildingEntrance(int building) const;
+    NpcInteriorMode* ActiveNpcInterior();
+    const NpcInteriorMode* ActiveNpcInterior() const;
     void UpdateCamera();
     void Notify(const wchar_t* message, float seconds = 3.0f);
     void OpenDialogue(Npc npc);

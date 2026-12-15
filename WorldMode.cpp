@@ -916,9 +916,9 @@ namespace
         RECT goalTitle{ 38, 126, 356, 160 };
         Text(dc, L"오늘의 첫걸음", goalTitle, 19, FW_BOLD, C(246, 221, 165), DT_SINGLELINE | DT_VCENTER | DT_LEFT);
         const wchar_t* goals[] = {
-            L"나루에게 낚시를 배워보세요.",
+            L"강가 오두막 안에서 나루를 찾아 낚시를 배워보세요.",
             L"강이나 바다에서 첫 물고기를 잡으세요.",
-            L"해온에게 물고기를 팔아보세요.",
+            L"어물전 안에서 해온에게 물고기를 판매해보세요.",
             L"화분을 사거나 섬을 둘러보세요.",
             L"섬을 자유롭게 탐험해보세요."
         };
@@ -993,22 +993,16 @@ namespace
             }
         }
 
-        DrawNaru(dc, time);
-        DrawHaeon(dc, time);
-        DrawDalsu(dc, time);
-        DrawNameTag(dc, kNaruX, kNaruY - 103, L"나루", C(112,188,174));
-        DrawNameTag(dc, kHaeonX, kHaeonY - 111, L"해온", C(223,176,107));
-        DrawNameTag(dc, kDalsuX, kDalsuY - 116, L"달수", C(158,186,208));
         if (objectiveStep == 0)
         {
-            EllipseFill(dc, kNaruX - 9, kNaruY - 131, kNaruX + 9, kNaruY - 113, C(247, 201, 91), C(112, 77, 46));
-            RECT mark{ kNaruX - 8, kNaruY - 132, kNaruX + 8, kNaruY - 113 };
+            EllipseFill(dc, kNaruHutX - 9, kNaruHutY - 144, kNaruHutX + 9, kNaruHutY - 126, C(247, 201, 91), C(112, 77, 46));
+            RECT mark{ kNaruHutX - 8, kNaruHutY - 145, kNaruHutX + 8, kNaruHutY - 126 };
             Text(dc, L"!", mark, 16, FW_BOLD, C(73, 53, 37), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
         }
         if (fishCount > 0 && objectiveStep == 2)
         {
-            EllipseFill(dc, kHaeonX - 9, kHaeonY - 139, kHaeonX + 9, kHaeonY - 121, C(247, 201, 91), C(112, 77, 46));
-            RECT mark{ kHaeonX - 8, kHaeonY - 140, kHaeonX + 8, kHaeonY - 121 };
+            EllipseFill(dc, kMarketX - 9, kMarketY - 155, kMarketX + 9, kMarketY - 137, C(247, 201, 91), C(112, 77, 46));
+            RECT mark{ kMarketX - 8, kMarketY - 156, kMarketX + 8, kMarketY - 137 };
             Text(dc, L"!", mark, 16, FW_BOLD, C(73, 53, 37), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
         }
         DrawPlayer(dc, playerX, playerY, time);
@@ -1017,7 +1011,7 @@ namespace
         RECT controls{ 365, 674, 925, 708 };
         Fill(dc, 359, 671, 931, 711, C(34, 52, 51));
         Frame(dc, 359, 671, 931, 711, C(142, 156, 126), 1);
-        Text(dc, L"WASD 이동   ·   클릭 낚시/대화   ·   TAB 가방   ·   E 일시정지", controls,
+        Text(dc, L"WASD 이동   ·   클릭 낚시/건물 입장   ·   TAB 가방   ·   E 일시정지", controls,
             14, FW_NORMAL, C(232, 225, 193), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
 
         if (fishingState != WorldMode::FishingState::Idle)
@@ -1513,6 +1507,15 @@ namespace
         DrawNaruHut(dc, kNaruHutX, kNaruHutY, palette);
         DrawMarketAt(dc, kMarketX, kMarketY);
         DrawDalsuHouse(dc, kDalsuHouseX, kDalsuHouseY, palette);
+        const int naruDoorDx=playerX-(kNaruHutX+40),naruDoorDy=playerY-(kNaruHutY+34);
+        if(naruDoorDx*naruDoorDx+naruDoorDy*naruDoorDy<=250*250)
+            DrawNameTag(dc,kNaruHutX+40,kNaruHutY-133,L"문 클릭 입장",C(205,207,145));
+        const int haeonDoorDx=playerX-(kMarketX+5),haeonDoorDy=playerY-(kMarketY+43);
+        if(haeonDoorDx*haeonDoorDx+haeonDoorDy*haeonDoorDy<=250*250)
+            DrawNameTag(dc,kMarketX+5,kMarketY-151,L"문 클릭 입장",C(223,176,107));
+        const int dalsuDoorDx=playerX-(kDalsuHouseX+38),dalsuDoorDy=playerY-(kDalsuHouseY+42);
+        if(dalsuDoorDx*dalsuDoorDx+dalsuDoorDy*dalsuDoorDy<=250*250)
+            DrawNameTag(dc,kDalsuHouseX+38,kDalsuHouseY-194,L"문 클릭 입장",C(158,186,208));
         DrawLighthouseAt(dc, kLighthouseX, kLighthouseY, palette);
         DrawDockAt(dc, 3150, 2060);
 
@@ -1521,22 +1524,16 @@ namespace
         for (int i = 0; i < 7; ++i)
             Fill(dc, dockX - 5 + i * 21, 1477, dockX + 12 + i * 21, 1526, i % 2 ? C(168,121,76) : C(186,137,87));
 
-        DrawNaru(dc, time);
-        DrawHaeon(dc, time);
-        DrawDalsu(dc, time);
-        DrawNameTag(dc, kNaruX, kNaruY - 103, L"나루", C(112,188,174));
-        DrawNameTag(dc, kHaeonX, kHaeonY - 111, L"해온", C(223,176,107));
-        DrawNameTag(dc, kDalsuX, kDalsuY - 116, L"달수", C(158,186,208));
         if (objectiveStep == 0)
         {
-            EllipseFill(dc, kNaruX - 9, kNaruY - 131, kNaruX + 9, kNaruY - 113, C(247,201,91), C(112,77,46));
-            RECT mark{ kNaruX - 8, kNaruY - 132, kNaruX + 8, kNaruY - 113 };
+            EllipseFill(dc, kNaruHutX - 9, kNaruHutY - 144, kNaruHutX + 9, kNaruHutY - 126, C(247,201,91), C(112,77,46));
+            RECT mark{ kNaruHutX - 8, kNaruHutY - 145, kNaruHutX + 8, kNaruHutY - 126 };
             Text(dc, L"!", mark, 16, FW_BOLD, C(73,53,37), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
         }
         if (fishCount > 0 && objectiveStep == 2)
         {
-            EllipseFill(dc, kHaeonX - 9, kHaeonY - 139, kHaeonX + 9, kHaeonY - 121, C(247,201,91), C(112,77,46));
-            RECT mark{ kHaeonX - 8, kHaeonY - 140, kHaeonX + 8, kHaeonY - 121 };
+            EllipseFill(dc, kMarketX - 9, kMarketY - 155, kMarketX + 9, kMarketY - 137, C(247,201,91), C(112,77,46));
+            RECT mark{ kMarketX - 8, kMarketY - 156, kMarketX + 8, kMarketY - 137 };
             Text(dc, L"!", mark, 16, FW_BOLD, C(73,53,37), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
         }
         DrawPlayer(dc, playerX, playerY, time);
@@ -1701,12 +1698,12 @@ namespace
             // Draw the player marker first so a nearby home or destination stays readable.
             DrawMiniMapPlayerMarker(dc,playerX,playerY,worldPerPixel);
             DrawMapHouseIcon(dc,kHomeX,kHomeY,iconScale,C(224,176,111),C(116,79,55));
-            DrawMapFaceIcon(dc,kNaruX,kNaruY,iconScale,C(226,178,130),C(80,66,52),C(91,163,155));
+            DrawMapHouseIcon(dc,kNaruHutX,kNaruHutY,iconScale,C(142,188,170),C(67,95,83));
+            DrawMapFaceIcon(dc,kNaruHutX+62,kNaruHutY+16,iconScale,C(226,178,130),C(80,66,52),C(91,163,155));
             DrawMapMarketIcon(dc,kMarketX,kMarketY,iconScale);
-            const int haeonMapX=kHaeonX+210;
-            Line(dc,kHaeonX,kHaeonY,haeonMapX,kHaeonY,C(245,222,164),std::max(1,static_cast<int>(worldPerPixel*0.65f)));
-            DrawMapFaceIcon(dc,haeonMapX,kHaeonY,iconScale,C(238,196,151),C(153,93,63),C(213,154,105));
-            DrawMapFaceIcon(dc,kDalsuX,kDalsuY,iconScale,C(225,178,137),C(58,61,67),C(91,126,157));
+            DrawMapFaceIcon(dc,kMarketX+72,kMarketY+22,iconScale,C(238,196,151),C(153,93,63),C(213,154,105));
+            DrawMapHouseIcon(dc,kDalsuHouseX,kDalsuHouseY,iconScale,C(182,159,117),C(74,86,91));
+            DrawMapFaceIcon(dc,kDalsuHouseX+72,kDalsuHouseY+18,iconScale,C(225,178,137),C(58,61,67),C(91,126,157));
             const int s=iconScale;
             Fill(dc,kLighthouseX-2*s,kLighthouseY-8*s,kLighthouseX+2*s,kLighthouseY+5*s,C(226,211,173));
             POINT light[]={{kLighthouseX-5*s,kLighthouseY-6*s},{kLighthouseX,kLighthouseY-12*s},
@@ -1720,11 +1717,11 @@ namespace
             const int iconScale=std::max(1,static_cast<int>(worldPerPixel));
             DrawMapHouseIcon(dc,kHomeX,kHomeY,iconScale,C(224,176,111),C(116,79,55));
             DrawMapHouseIcon(dc,kNaruHutX,kNaruHutY,iconScale,C(142,188,170),C(67,95,83));
-            DrawMapFaceIcon(dc,kNaruX,kNaruY,iconScale,C(226,178,130),C(80,66,52),C(91,163,155));
+            DrawMapFaceIcon(dc,kNaruHutX+72,kNaruHutY+18,iconScale,C(226,178,130),C(80,66,52),C(91,163,155));
             DrawMapMarketIcon(dc,kMarketX,kMarketY,iconScale);
-            DrawMapFaceIcon(dc,kHaeonX,kHaeonY,iconScale,C(238,196,151),C(153,93,63),C(213,154,105));
+            DrawMapFaceIcon(dc,kMarketX+82,kMarketY+26,iconScale,C(238,196,151),C(153,93,63),C(213,154,105));
             DrawMapHouseIcon(dc,kDalsuHouseX,kDalsuHouseY,iconScale,C(182,159,117),C(74,86,91));
-            DrawMapFaceIcon(dc,kDalsuX,kDalsuY,iconScale,C(225,178,137),C(58,61,67),C(91,126,157));
+            DrawMapFaceIcon(dc,kDalsuHouseX+72,kDalsuHouseY+18,iconScale,C(225,178,137),C(58,61,67),C(91,126,157));
             const int s=iconScale;
             Fill(dc,kLighthouseX-2*s,kLighthouseY-8*s,kLighthouseX+2*s,kLighthouseY+5*s,C(226,211,173));
             POINT light[]={{kLighthouseX-5*s,kLighthouseY-6*s},{kLighthouseX,kLighthouseY-12*s},
@@ -2058,7 +2055,7 @@ namespace
     {
         RECT controls{ 365,674,925,708 };
         RoundBox(dc,359,671,931,711,C(34,52,51),C(142,156,126),12,1);
-        Text(dc,L"WASD 이동  ·  마우스 클릭 낚시/대화  ·  TAB 가방  ·  E 일시정지",controls,
+        Text(dc,L"WASD 이동  ·  마우스 클릭 낚시/건물 입장  ·  TAB 가방  ·  E 일시정지",controls,
             14,FW_NORMAL,C(232,225,193),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
     }
 
@@ -2097,9 +2094,9 @@ namespace
         RECT header{ 37,120,360,153 };
         Text(dc,L"오늘의 여정",header,19,FW_BOLD,C(246,221,165),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
         const wchar_t* goals[] = {
-            L"강가 오두막에서 나루를 찾아 낚시를 배워보세요.",
+            L"강가 오두막 안에서 나루를 찾아 낚시를 배워보세요.",
             L"강이나 바닷가로 가서 물을 클릭해 낚싯대를 던져보세요.",
-            L"섬 반대편 시장에 있는 해온에게 물고기를 판매하세요.",
+            L"섬 반대편 어물전 안에서 해온에게 물고기를 판매하세요.",
             L"골드를 모아 가구점에서 마음에 드는 소품을 구매하세요.",
             L"물길과 해안선을 따라 섬을 자유롭게 탐험해보세요."
         };
@@ -2108,14 +2105,14 @@ namespace
 
         if (objectiveStep < 4)
         {
-            int targetX = kNaruX, targetY = kNaruY;
+            int targetX = kNaruHutX+40, targetY = kNaruHutY+34;
             if (objectiveStep == 1) { targetX = RiverCenterAt(1120); targetY = 1120; }
-            else if (objectiveStep == 2 || objectiveStep == 3) { targetX = kHaeonX; targetY = kHaeonY; }
+            else if (objectiveStep == 2 || objectiveStep == 3) { targetX = kMarketX+5; targetY = kMarketY+43; }
             const int dx = targetX - playerX;
             const int dy = targetY - playerY;
             const int distance = static_cast<int>(std::sqrt(static_cast<double>(dx * dx + dy * dy)));
             wchar_t distanceText[64]{};
-            const wchar_t* destination = objectiveStep == 0 ? L"나루" : (objectiveStep == 1 ? L"강가" : L"해온의 시장");
+            const wchar_t* destination = objectiveStep == 0 ? L"나루의 오두막" : (objectiveStep == 1 ? L"강가" : L"해온의 어물전");
             wsprintfW(distanceText,L"목표: %s · 약 %dm",destination,distance);
             RECT target{ 37,229,362,257 };
             Text(dc,distanceText,target,13,FW_BOLD,C(191,213,174),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
@@ -2129,7 +2126,7 @@ namespace
         Text(dc, L"잠시 쉬어가기", title, 35, FW_BOLD, C(255, 226, 171), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
         Line(dc,433,270,847,270,C(151,136,96),1);
         RECT controls{ 423, 283, 865, 359 };
-        Text(dc, L"WASD  이동\n마우스  낚시와 대화\nTAB  인벤토리", controls, 18, FW_NORMAL,
+        Text(dc, L"WASD  이동\n마우스  낚시와 건물 입장\nTAB  인벤토리", controls, 18, FW_NORMAL,
             C(224, 222, 190), DT_LEFT | DT_WORDBREAK | DT_CENTER);
         RoundBox(dc,492,417,803,481,C(107,83,52),C(229,190,128),12,2);
         RECT resume{ 501, 420, 794, 478 };
@@ -2142,11 +2139,14 @@ namespace
 void WorldMode::Begin(GameSeason season)
 {
     houseInterior_.Reset();
+    naruHut_.Close();
+    haeonShop_.Close();
+    dalsuHouse_.Close();
     season_ = season;
     elapsedSeconds_ = 0.0f;
     fishingTimer_ = 0.0f;
     toastSeconds_ = 5.5f;
-    toastText_ = L"물비늘 섬에 도착했어요. 강가 오두막의 나루를 찾아 낚시를 배워보세요.";
+    toastText_ = L"물비늘 섬에 도착했어요. 강가 오두막 문으로 들어가 나루를 만나보세요.";
     playerX_ = kPlayerStartX;
     playerY_ = kPlayerStartY;
     cameraX_ = 0;
@@ -2188,6 +2188,7 @@ void WorldMode::Begin(GameSeason season)
     shopOpen_ = false;
     rodUpgradeOpen_ = false;
     insideHome_ = false;
+    insideNpcBuilding_ = false;
     mapOpen_ = false;
     pointerOnControl_ = false;
     dialogueAfterSale_ = false;
@@ -2200,6 +2201,18 @@ void WorldMode::Begin(GameSeason season)
 
 void WorldMode::Update(float deltaSeconds)
 {
+    if (insideNpcBuilding_)
+    {
+        elapsedSeconds_ += deltaSeconds;
+        if (toastSeconds_ > 0.0f)
+            toastSeconds_ = std::max(0.0f, toastSeconds_ - deltaSeconds);
+        if (!paused_ && !inventoryOpen_ && !dialogueOpen_ && !shopOpen_ && !rodUpgradeOpen_)
+        {
+            if (NpcInteriorMode* interior=ActiveNpcInterior())
+                interior->Update(deltaSeconds);
+        }
+        return;
+    }
     if (insideHome_)
     {
         houseInterior_.Update(deltaSeconds);
@@ -2336,12 +2349,39 @@ WorldMode::WaterZone WorldMode::WaterAt(int x, int y) const
     return WaterZone::None;
 }
 
-int WorldMode::NpcAt(int x, int y) const
+int WorldMode::BuildingAt(int x, int y) const
 {
-    if (Inside(x, y, kNaruX - 34, kNaruY - 94, kNaruX + 48, kNaruY + 8)) return 1;
-    if (Inside(x, y, kHaeonX - 38, kHaeonY - 106, kHaeonX + 42, kHaeonY + 9)) return 2;
-    if (Inside(x, y, kDalsuX - 39, kDalsuY - 112, kDalsuX + 46, kDalsuY + 9)) return 3;
+    if (Inside(x,y,kNaruHutX-118,kNaruHutY-125,kNaruHutX+118,kNaruHutY+22)) return 1;
+    if (Inside(x,y,kMarketX-112,kMarketY-139,kMarketX+112,kMarketY+16)) return 2;
+    if (Inside(x,y,kDalsuHouseX-132,kDalsuHouseY-193,kDalsuHouseX+132,kDalsuHouseY+28)) return 3;
     return 0;
+}
+
+bool WorldMode::IsNearBuildingEntrance(int building) const
+{
+    int doorX=0,doorY=0;
+    if(building==1) { doorX=kNaruHutX+40; doorY=kNaruHutY+34; }
+    else if(building==2) { doorX=kMarketX+5; doorY=kMarketY+43; }
+    else if(building==3) { doorX=kDalsuHouseX+38; doorY=kDalsuHouseY+42; }
+    else return false;
+    const int dx=playerX_-doorX,dy=playerY_-doorY;
+    return dx*dx+dy*dy<=190*190;
+}
+
+NpcInteriorMode* WorldMode::ActiveNpcInterior()
+{
+    if(naruHut_.IsOpen()) return &naruHut_;
+    if(haeonShop_.IsOpen()) return &haeonShop_;
+    if(dalsuHouse_.IsOpen()) return &dalsuHouse_;
+    return nullptr;
+}
+
+const NpcInteriorMode* WorldMode::ActiveNpcInterior() const
+{
+    if(naruHut_.IsOpen()) return &naruHut_;
+    if(haeonShop_.IsOpen()) return &haeonShop_;
+    if(dalsuHouse_.IsOpen()) return &dalsuHouse_;
+    return nullptr;
 }
 
 int WorldMode::FruitPatchAt(int x, int y) const
@@ -2367,17 +2407,6 @@ int WorldMode::RollFishRarity()
     if (roll < rareChance + 25)
         return 1;
     return 0;
-}
-
-bool WorldMode::IsNearNpc(Npc npc) const
-{
-    int x = kNaruX;
-    int y = kNaruY;
-    if (npc == Npc::Haeon) { x = kHaeonX; y = kHaeonY; }
-    else if (npc == Npc::Dalsu) { x = kDalsuX; y = kDalsuY; }
-    const int dx = playerX_ - x;
-    const int dy = playerY_ - y;
-    return dx * dx + dy * dy <= 115 * 115;
 }
 
 void WorldMode::UpdateCamera()
@@ -2502,6 +2531,15 @@ void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int c
         pointerOnControl_=houseInterior_.IsPointerOnControl();
         return;
     }
+    if (insideNpcBuilding_ && !paused_ && !inventoryOpen_ && !dialogueOpen_ &&
+        !shopOpen_ && !rodUpgradeOpen_ && !mapOpen_)
+    {
+        if (NpcInteriorMode* interior=ActiveNpcInterior())
+            pointerOnControl_=interior->HandleMouseMove(clientX,clientY,clientWidth,clientHeight);
+        else
+            pointerOnControl_=false;
+        return;
+    }
     int x = 0;
     int y = 0;
     if (!ToCanvas(clientX, clientY, clientWidth, clientHeight, x, y))
@@ -2534,7 +2572,7 @@ void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int c
     else if (InsideRect(x,y,MiniMapBounds()))
         pointerOnControl_ = true;
     else
-        pointerOnControl_ = NpcAt(x + cameraX_, y + cameraY_) != 0;
+        pointerOnControl_ = insideNpcBuilding_ || BuildingAt(x + cameraX_, y + cameraY_) != 0;
 }
 
 void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int clientHeight)
@@ -2550,6 +2588,34 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
     int y = 0;
     if (!ToCanvas(clientX, clientY, clientWidth, clientHeight, x, y))
         return;
+
+    if (insideNpcBuilding_ && !paused_ && !inventoryOpen_ && !dialogueOpen_ &&
+        !shopOpen_ && !rodUpgradeOpen_ && !mapOpen_)
+    {
+        NpcInteriorMode* interior=ActiveNpcInterior();
+        if(!interior) return;
+        const NpcInteriorMode::ClickResult result=interior->HandleMouseClick(clientX,clientY,clientWidth,clientHeight);
+        if(result==NpcInteriorMode::ClickResult::Exit)
+        {
+            interior->Close();
+            insideNpcBuilding_=false;
+            pointerOnControl_=false;
+            ClearInput();
+            return;
+        }
+        if(result==NpcInteriorMode::ClickResult::TooFar)
+        {
+            Notify(L"NPC에게 더 가까이 다가가야 대화할 수 있어요.");
+            return;
+        }
+        if(result==NpcInteriorMode::ClickResult::Talk)
+        {
+            OpenDialogue(static_cast<Npc>(interior->ResidentId()));
+            interior->ClearMovement();
+            return;
+        }
+        return;
+    }
 
     if (mapOpen_)
     {
@@ -2745,6 +2811,31 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
         ClearInput();
         return;
     }
+    const int building=BuildingAt(worldX,worldY);
+    if(building!=0)
+    {
+        if(!IsNearBuildingEntrance(building))
+        {
+            const wchar_t* buildingName=building==1?L"나루의 낚시 오두막":(building==2?L"해온의 어물전":L"달수의 집");
+            wchar_t message[96]{};
+            wsprintfW(message,L"%s 문 앞으로 다가가서 입장하세요.",buildingName);
+            Notify(message);
+            return;
+        }
+        if(building==1) naruHut_.Enter();
+        else if(building==2) haeonShop_.Enter();
+        else dalsuHouse_.Enter();
+        insideNpcBuilding_=true;
+        dialogueOpen_=false;
+        shopOpen_=false;
+        rodUpgradeOpen_=false;
+        inventoryOpen_=false;
+        paused_=false;
+        mapOpen_=false;
+        pointerOnControl_=false;
+        ClearInput();
+        return;
+    }
     const int fruitPatchIndex = FruitPatchAt(worldX,worldY);
     if (fruitPatchIndex >= 0)
     {
@@ -2767,19 +2858,6 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
         Notify(L"계절 열매를 수확했어요. TAB 키로 가방에서 열매와 낚시 효과를 확인하세요.");
         return;
     }
-    const int npc = NpcAt(worldX, worldY);
-    if (npc != 0)
-    {
-        const Npc selected = static_cast<Npc>(npc);
-        if (!IsNearNpc(selected))
-        {
-            Notify(L"가까이 다가가서 말을 걸어보세요.");
-            return;
-        }
-        OpenDialogue(selected);
-        return;
-    }
-
     const WaterZone zone = WaterAt(worldX, worldY);
     if (zone != WaterZone::None)
     {
@@ -2811,6 +2889,62 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
 
 void WorldMode::HandleKeyDown(WPARAM key, bool isRepeat)
 {
+    if (insideNpcBuilding_)
+    {
+        const bool overlayOpen=paused_||inventoryOpen_||dialogueOpen_||shopOpen_||rodUpgradeOpen_||mapOpen_;
+        if(key=='W'||key=='A'||key=='S'||key=='D'||key==VK_UP||key==VK_LEFT||key==VK_DOWN||key==VK_RIGHT)
+        {
+            if(!overlayOpen)
+                if(NpcInteriorMode* interior=ActiveNpcInterior()) interior->HandleKeyDown(key,isRepeat);
+            return;
+        }
+        if(key==VK_ESCAPE&&!isRepeat)
+        {
+            if(shopOpen_) shopOpen_=false;
+            else if(rodUpgradeOpen_) rodUpgradeOpen_=false;
+            else if(inventoryOpen_) inventoryOpen_=false;
+            else if(dialogueOpen_) { dialogueOpen_=false; dialogueNpc_=Npc::None; }
+            else if(paused_) paused_=false;
+            else
+            {
+                if(NpcInteriorMode* interior=ActiveNpcInterior()) interior->Close();
+                insideNpcBuilding_=false;
+                pointerOnControl_=false;
+            }
+            ClearInput();
+            return;
+        }
+        if(isRepeat) return;
+        if(key==VK_TAB)
+        {
+            inventoryOpen_=!inventoryOpen_;
+            if(inventoryOpen_)
+            {
+                paused_=false;
+                dialogueOpen_=false;
+                dialogueNpc_=Npc::None;
+                shopOpen_=false;
+                rodUpgradeOpen_=false;
+            }
+            ClearInput();
+            return;
+        }
+        if(key=='E')
+        {
+            paused_=!paused_;
+            if(paused_)
+            {
+                inventoryOpen_=false;
+                dialogueOpen_=false;
+                dialogueNpc_=Npc::None;
+                shopOpen_=false;
+                rodUpgradeOpen_=false;
+            }
+            ClearInput();
+            return;
+        }
+        return;
+    }
     if (insideHome_)
     {
         if (!isRepeat && key == VK_ESCAPE)
@@ -2895,6 +3029,11 @@ void WorldMode::HandleKeyUp(WPARAM key)
         fishingReelHeld_ = false;
         return;
     }
+    if (insideNpcBuilding_)
+    {
+        if(NpcInteriorMode* interior=ActiveNpcInterior()) interior->HandleKeyUp(key);
+        return;
+    }
     if (key == 'W' || key == VK_UP) keys_[0] = false;
     if (key == 'A' || key == VK_LEFT) keys_[1] = false;
     if (key == 'S' || key == VK_DOWN) keys_[2] = false;
@@ -2906,6 +3045,8 @@ void WorldMode::ClearInput()
     for (bool& key : keys_)
         key = false;
     fishingReelHeld_ = false;
+    if(NpcInteriorMode* interior=ActiveNpcInterior())
+        interior->ClearMovement();
 }
 
 void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
@@ -2915,6 +3056,49 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
     if (insideHome_)
     {
         houseInterior_.Draw(target,clientWidth,clientHeight,decorOwned_,gold_);
+        return;
+    }
+    if (insideNpcBuilding_)
+    {
+        HDC buffer=CreateCompatibleDC(target);
+        HBITMAP bitmap=CreateCompatibleBitmap(target,clientWidth,clientHeight);
+        HGDIOBJ oldBitmap=SelectObject(buffer,bitmap);
+        Fill(buffer,0,0,clientWidth,clientHeight,C(13,29,36));
+        const float roomScale=std::min(clientWidth/static_cast<float>(kCanvasWidth),
+            clientHeight/static_cast<float>(kCanvasHeight));
+        const int roomWidth=static_cast<int>(kCanvasWidth*roomScale);
+        const int roomHeight=static_cast<int>(kCanvasHeight*roomScale);
+        const int roomOffsetX=(clientWidth-roomWidth)/2;
+        const int roomOffsetY=(clientHeight-roomHeight)/2;
+        SetMapMode(buffer,MM_ANISOTROPIC);
+        SetWindowExtEx(buffer,kCanvasWidth,kCanvasHeight,nullptr);
+        SetViewportExtEx(buffer,roomWidth,roomHeight,nullptr);
+        SetViewportOrgEx(buffer,roomOffsetX,roomOffsetY,nullptr);
+        if(const NpcInteriorMode* interior=ActiveNpcInterior())
+            interior->Draw(buffer,kCanvasWidth,kCanvasHeight);
+        if(dialogueOpen_)
+            DrawDialogue(buffer,dialogueNpc_,guideTalked_,fishCount_,firstFishSold_,decorBought_,gold_);
+        else if(shopOpen_)
+            DrawShop(buffer,gold_,fishCount_,fishSaleValue_,shopPage_,selectedOffer_,decorOwned_);
+        else if(rodUpgradeOpen_)
+            DrawRodUpgrade(buffer,gold_,rodUpgradeLevel_,rareFishBonus_,rareBuffCatches_);
+        else if(inventoryOpen_)
+            DrawInventory(buffer,lastFishName_,fishCount_,gold_,season_,fruitCounts_,
+                rodUpgradeLevel_,rareFishBonus_,rareBuffCatches_,lastFishRarity_);
+        else if(paused_)
+            DrawPause(buffer);
+        else if(toastSeconds_>0.0f)
+        {
+            RoundBox(buffer,380,112,902,157,C(37,55,51),C(191,164,112),12,1);
+            RECT toast{390,115,892,154};
+            Text(buffer,toastText_,toast,16,FW_BOLD,C(248,229,185),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+        }
+        SetMapMode(buffer,MM_TEXT);
+        SetViewportOrgEx(buffer,0,0,nullptr);
+        BitBlt(target,0,0,clientWidth,clientHeight,buffer,0,0,SRCCOPY);
+        SelectObject(buffer,oldBitmap);
+        DeleteObject(bitmap);
+        DeleteDC(buffer);
         return;
     }
     HDC buffer = CreateCompatibleDC(target);

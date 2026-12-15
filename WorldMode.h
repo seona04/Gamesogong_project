@@ -56,11 +56,18 @@ private:
     int bobberX_ = 0;
     int bobberY_ = 0;
     int fishCount_ = 0;
+    int fishSaleValue_ = 0;
+    int lastFishRarity_ = 0;
     int gold_ = 0;
     int objectiveStep_ = 0;
     int shopPage_ = 0;
     int selectedOffer_ = 0;
     int decorOwned_[18]{};
+    int fruitCounts_[12]{};
+    int rareFishBonus_ = 0;
+    int rareBuffCatches_ = 0;
+    unsigned int fishRngState_ = 0x6D2B79F5u;
+    bool fruitHarvested_[12]{};
     bool keys_[4]{};
     bool guideTalked_ = false;
     bool firstFishSold_ = false;
@@ -82,6 +89,8 @@ private:
     bool ToCanvas(int clientX, int clientY, int clientWidth, int clientHeight, int& canvasX, int& canvasY) const;
     WaterZone WaterAt(int x, int y) const;
     int NpcAt(int x, int y) const;
+    int FruitPatchAt(int x, int y) const;
+    int RollFishRarity();
     bool IsNearNpc(Npc npc) const;
     void UpdateCamera();
     void Notify(const wchar_t* message, float seconds = 3.0f);

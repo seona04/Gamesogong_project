@@ -122,6 +122,148 @@ namespace
         return L"은빛 피라미";
     }
 
+    const wchar_t* FishForRarity(GameSeason season, WorldMode::WaterZone zone, int rarity)
+    {
+        if(rarity<=0)
+            return FishForZone(season,zone);
+        if(zone==WorldMode::WaterZone::River)
+        {
+            if(rarity==1)
+            {
+                switch(season)
+                {
+                case GameSeason::Spring: return L"유리은어";
+                case GameSeason::Summer: return L"금빛피라미";
+                case GameSeason::Autumn: return L"청단풍잉어";
+                case GameSeason::Winter: return L"서리산천어";
+                }
+            }
+            switch(season)
+            {
+            case GameSeason::Spring: return L"달빛산천어";
+            case GameSeason::Summer: return L"여울비단잉어";
+            case GameSeason::Autumn: return L"황금단풍잉어";
+            case GameSeason::Winter: return L"빙하룡송어";
+            }
+        }
+        if(rarity==1)
+        {
+            switch(season)
+            {
+            case GameSeason::Spring: return L"연분홍돔";
+            case GameSeason::Summer: return L"파도청새치";
+            case GameSeason::Autumn: return L"호박농어";
+            case GameSeason::Winter: return L"별빛대구";
+            }
+        }
+        switch(season)
+        {
+        case GameSeason::Spring: return L"벚꽃진주돔";
+        case GameSeason::Summer: return L"태양왕참치";
+        case GameSeason::Autumn: return L"달빛홍갈치";
+        case GameSeason::Winter: return L"북극별대구";
+        }
+        return L"벚꽃진주돔";
+    }
+
+    int FishSaleValue(int rarity)
+    {
+        return rarity>=2?360:(rarity==1?150:60);
+    }
+
+    const wchar_t* RarityLabel(int rarity)
+    {
+        return rarity>=2?L"희귀":(rarity==1?L"고급":L"일반");
+    }
+
+    COLORREF RarityColor(int rarity)
+    {
+        return rarity>=2?C(245,190,105):(rarity==1?C(139,205,195):C(199,207,181));
+    }
+
+    constexpr int kFruitKindCount=12;
+    constexpr int kFruitPatchCount=13;
+
+    enum class FruitRarity { Common, Uncommon, Rare };
+
+    struct FruitInfo
+    {
+        const wchar_t* name;
+        FruitRarity rarity;
+        int rareFishBonus;
+        COLORREF berryColor;
+        COLORREF leafColor;
+    };
+
+    const FruitInfo kFruitCatalog[kFruitKindCount]={
+        {L"산딸기",FruitRarity::Common,4,C(200,67,76),C(71,133,77)},
+        {L"벚꽃앵두",FruitRarity::Uncommon,8,C(242,151,174),C(77,137,88)},
+        {L"달빛딸기",FruitRarity::Rare,14,C(180,139,229),C(66,119,91)},
+        {L"블루베리",FruitRarity::Common,4,C(71,103,194),C(63,125,73)},
+        {L"햇살살구",FruitRarity::Uncommon,8,C(248,164,77),C(75,135,68)},
+        {L"태양베리",FruitRarity::Rare,14,C(255,211,81),C(64,122,65)},
+        {L"산머루",FruitRarity::Common,4,C(111,79,164),C(130,100,54)},
+        {L"단풍사과",FruitRarity::Uncommon,8,C(220,94,55),C(144,104,51)},
+        {L"황금석류",FruitRarity::Rare,14,C(233,162,54),C(130,87,49)},
+        {L"설원베리",FruitRarity::Common,4,C(192,71,91),C(55,112,95)},
+        {L"서리배",FruitRarity::Uncommon,8,C(142,203,194),C(55,108,95)},
+        {L"유빙월귤",FruitRarity::Rare,14,C(130,212,226),C(48,101,94)}
+    };
+
+    struct FruitPatch
+    {
+        int x;
+        int y;
+        int fruitProfile;
+        int yield;
+    };
+
+    const FruitPatch kFruitPatches[kFruitPatchCount]={
+        {440,430,0,3},{1020,540,0,3},{1260,1250,0,3},{820,1620,0,2},{2750,580,0,3},{3290,1250,0,2},
+        {520,1240,1,2},{1320,760,1,2},{2700,1530,1,2},{3350,1730,1,2},
+        {700,980,0,3},
+        {1130,1800,2,1},{2840,1030,2,1}
+    };
+
+    int SeasonIndex(GameSeason season)
+    {
+        switch(season)
+        {
+        case GameSeason::Spring: return 0;
+        case GameSeason::Summer: return 1;
+        case GameSeason::Autumn: return 2;
+        case GameSeason::Winter: return 3;
+        }
+        return 0;
+    }
+
+    int FruitIndexForSeason(GameSeason season,int profile)
+    {
+        return SeasonIndex(season)*3+std::clamp(profile,0,2);
+    }
+
+    const wchar_t* FruitRarityLabel(FruitRarity rarity)
+    {
+        switch(rarity)
+        {
+        case FruitRarity::Common: return L"일반";
+        case FruitRarity::Uncommon: return L"고급";
+        case FruitRarity::Rare: return L"희귀";
+        }
+        return L"일반";
+    }
+
+    COLORREF FruitRarityColor(FruitRarity rarity)
+    {
+        switch(rarity)
+        {
+        case FruitRarity::Common: return C(197,207,178);
+        case FruitRarity::Uncommon: return C(130,204,188);
+        case FruitRarity::Rare: return C(246,194,102);
+        }
+        return C(197,207,178);
+    }
+
     enum class DecorKind { Bed, Chair, Rug, Wardrobe, Lamp, Aquarium, Table, WallArt, Curtain };
 
     struct DecorOffer
@@ -195,6 +337,12 @@ namespace
     bool InsideRect(int x, int y, RECT bounds)
     {
         return x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
+    }
+
+    RECT FruitInventorySlotBounds(int slot)
+    {
+        const int left = 381 + slot * 178;
+        return RECT{ left, 405, left + 154, 470 };
     }
 
     void Fill(HDC dc, int left, int top, int right, int bottom, COLORREF color)
@@ -675,6 +823,56 @@ namespace
         Pixel(dc, x + 29, y + 8, 3, C(40, 46, 48));
     }
 
+    void DrawBerryIcon(HDC dc, int x, int y, COLORREF berry, COLORREF leaf, int scale)
+    {
+        const int s = std::max(1, scale);
+        EllipseFill(dc, x - 12*s, y - 8*s, x + 12*s, y + 10*s, C(41,54,43), C(41,54,43));
+        Fill(dc, x - 2*s, y - 11*s, x + 2*s, y - 5*s, C(112,83,49));
+        EllipseFill(dc, x - 10*s, y - 13*s, x, y - 7*s, leaf, C(47,83,52));
+        EllipseFill(dc, x - 2*s, y - 15*s, x + 8*s, y - 8*s, leaf, C(47,83,52));
+        EllipseFill(dc, x - 8*s, y - 5*s, x - 1*s, y + 2*s, berry, C(82,56,49));
+        EllipseFill(dc, x + 1*s, y - 5*s, x + 8*s, y + 2*s, berry, C(82,56,49));
+        EllipseFill(dc, x - 4*s, y + 1*s, x + 4*s, y + 8*s, berry, C(82,56,49));
+        Pixel(dc, x - 5*s, y - 3*s, std::max(1, s*2), C(255,222,177));
+        Pixel(dc, x + 3*s, y - 3*s, std::max(1, s*2), C(255,222,177));
+    }
+
+    void DrawFruitPatch(HDC dc, int x, int y, const FruitInfo& fruit, bool picked, unsigned variation)
+    {
+        Fill(dc, x - 39, y + 8, x + 40, y + 17, C(69,83,55));
+        EllipseFill(dc, x - 35, y - 24, x + 4, y + 15, fruit.leafColor, C(48,82,51));
+        const COLORREF brightLeaf = RGB(
+            std::min(255, GetRValue(fruit.leafColor) + 12),
+            std::min(255, GetGValue(fruit.leafColor) + 14),
+            std::min(255, GetBValue(fruit.leafColor) + 8));
+        EllipseFill(dc, x - 8, y - 34, x + 31, y + 14, brightLeaf, C(48,82,51));
+        EllipseFill(dc, x + 7, y - 19, x + 39, y + 14, fruit.leafColor, C(48,82,51));
+        Fill(dc, x - 9, y - 4, x + 14, y + 13, C(105,74,47));
+        Fill(dc, x - 5, y - 4, x + 10, y + 10, C(133,91,54));
+        for (int i = 0; i < 5; ++i)
+        {
+            const int leafX = x - 25 + static_cast<int>((variation >> (i * 3)) % 47u);
+            const int leafY = y - 25 + (i % 3) * 8;
+            Pixel(dc, leafX, leafY, 4, (i % 2) ? fruit.leafColor : C(168,190,111));
+        }
+        if (!picked)
+        {
+            const int berryCount = fruit.rarity == FruitRarity::Rare ? 9 : (fruit.rarity == FruitRarity::Uncommon ? 7 : 6);
+            for (int i = 0; i < berryCount; ++i)
+            {
+                const int bx = x - 23 + (i * 19 + static_cast<int>(variation % 13u)) % 48;
+                const int by = y - 15 + (i * 11 + static_cast<int>((variation >> 5) % 9u)) % 27;
+                EllipseFill(dc, bx - 4, by - 4, bx + 4, by + 4, fruit.berryColor, C(86,54,45));
+                Pixel(dc, bx - 2, by - 2, 2, C(255,232,183));
+            }
+            if (fruit.rarity == FruitRarity::Rare)
+            {
+                Pixel(dc, x + 27, y - 28, 3, C(255,232,160));
+                Pixel(dc, x - 31, y - 15, 2, C(255,232,160));
+            }
+        }
+    }
+
     void DrawHud(HDC dc, GameSeason season, int gold, int objectiveStep, int fishCount)
     {
         Fill(dc, 17, 16, 358, 101, C(31, 48, 47));
@@ -882,7 +1080,8 @@ namespace
         Text(dc, L"닫기", closeRect, 16, FW_BOLD, C(230, 223, 193), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
     }
 
-    void DrawInventory(HDC dc, const wchar_t* fishDisplayName, int fishCount, int gold)
+    void DrawInventory(HDC dc, const wchar_t* fishDisplayName, int fishCount, int gold,
+        GameSeason season, const int* fruitCounts, int rareFishBonus, int rareBuffCatches, int lastFishRarity)
     {
         DrawOrnatePanel(dc, RECT{ 322, 137, 960, 580 }, C(43,60,54), C(231,190,125));
         RECT title{ 381, 163, 889, 215 };
@@ -891,6 +1090,14 @@ namespace
         RoundBox(dc,764,164,917,207,C(72,78,56),C(207,174,119),9,1);
         RECT goldBadge{ 771,166,910,205 }; wchar_t goldText[32]{}; wsprintfW(goldText,L"%d G",gold);
         Text(dc,goldText,goldBadge,16,FW_BOLD,C(255,226,151),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+
+        wchar_t buffText[96]{};
+        if (rareBuffCatches > 0)
+            wsprintfW(buffText,L"열매 효과  ·  희귀 물고기 확률 +%d%%  ·  다음 %d회",rareFishBonus,rareBuffCatches);
+        else
+            wsprintfW(buffText,L"열매를 클릭해 먹으면 다음 3회 낚시에 효과가 적용돼요");
+        RECT buffRect{ 365, 211, 917, 235 };
+        Text(dc,buffText,buffRect,13,FW_BOLD,rareBuffCatches>0?C(255,218,139):C(197,207,178),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
 
         RoundBox(dc,381,237,535,390,C(75,76,61),C(172,153,111),10,1);
         Line(dc, 448, 261, 488, 292, C(150, 105, 61), 4);
@@ -910,14 +1117,36 @@ namespace
             RECT fishName{ 744, 333, 884, 360 };
             Text(dc, fishDisplayName, fishName, 16, FW_BOLD, C(245, 228, 187), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
             RECT fishCountRect{ 744, 359, 884, 384 };
-            wchar_t count[32]{};
-            wsprintfW(count, L"× %d", fishCount);
-            Text(dc, count, fishCountRect, 14, FW_NORMAL, C(206, 215, 186), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+            wchar_t count[64]{};
+            wsprintfW(count, L"%s  ·  × %d", RarityLabel(lastFishRarity), fishCount);
+            Text(dc, count, fishCountRect, 13, FW_BOLD, RarityColor(lastFishRarity), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
         }
         else
         {
             RECT empty{ 744, 284, 884, 358 };
             Text(dc, L"아직 잡은 물고기가 없어요", empty, 15, FW_NORMAL, C(197, 204, 177), DT_WORDBREAK | DT_CENTER | DT_VCENTER);
+        }
+
+        for (int slot = 0; slot < 3; ++slot)
+        {
+            const int fruitIndex = FruitIndexForSeason(season, slot);
+            const FruitInfo& fruit = kFruitCatalog[fruitIndex];
+            const RECT bounds = FruitInventorySlotBounds(slot);
+            const bool hasFruit = fruitCounts[fruitIndex] > 0;
+            const COLORREF background = hasFruit ? C(71,79,58) : C(58,68,57);
+            const COLORREF border = hasFruit ? FruitRarityColor(fruit.rarity) : C(117,130,103);
+            RoundBox(dc,bounds.left,bounds.top,bounds.right,bounds.bottom,background,border,8,hasFruit?2:1);
+            DrawBerryIcon(dc,bounds.left+18,bounds.top+27,fruit.berryColor,fruit.leafColor,1);
+            RECT name{ bounds.left+35,bounds.top+4,bounds.right-4,bounds.top+23 };
+            Text(dc,fruit.name,name,13,FW_BOLD,hasFruit?C(255,233,190):C(184,194,166),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+            RECT rarity{ bounds.left+35,bounds.top+23,bounds.right-4,bounds.top+41 };
+            wchar_t effect[48]{};
+            wsprintfW(effect,L"%s · 희귀 +%d%%",FruitRarityLabel(fruit.rarity),fruit.rareFishBonus);
+            Text(dc,effect,rarity,10,FW_BOLD,FruitRarityColor(fruit.rarity),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+            RECT count{ bounds.left+35,bounds.top+41,bounds.right-4,bounds.bottom-3 };
+            wchar_t countText[32]{};
+            wsprintfW(countText,hasFruit?L"× %d  ·  클릭해 먹기":L"× 0  ·  채집 가능",fruitCounts[fruitIndex]);
+            Text(dc,countText,count,10,FW_NORMAL,hasFruit?C(250,225,174):C(164,176,151),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
         }
 
         RoundBox(dc,518,477,766,526,C(84,68,49),C(208,177,123),9,1);
@@ -991,7 +1220,7 @@ namespace
         }
     }
 
-    void DrawShop(HDC dc, int gold, int fishCount, int page, int selectedOffer, const int* owned)
+    void DrawShop(HDC dc, int gold, int fishCount, int fishSaleValue, int page, int selectedOffer, const int* owned)
     {
         RECT panel{ 190,58,1090,660 };
         DrawOrnatePanel(dc,panel,C(39,57,52),C(231,194,133));
@@ -1014,7 +1243,7 @@ namespace
         RoundBox(dc,sellBounds.left,sellBounds.top,sellBounds.right,sellBounds.bottom,
             fishCount>0?C(102,89,53):C(66,70,59),fishCount>0?C(242,207,132):C(130,132,109),10,1);
         RECT sellText{ sellBounds.left+7,sellBounds.top+4,sellBounds.right-7,sellBounds.bottom-4 };
-        wchar_t sellLabel[48]{}; wsprintfW(sellLabel,L"물고기 판매  +%d G",fishCount*60);
+        wchar_t sellLabel[48]{}; wsprintfW(sellLabel,L"물고기 판매  +%d G",fishSaleValue);
         Text(dc,fishCount>0?sellLabel:L"물고기 없음",sellText,14,FW_BOLD,
             fishCount>0?C(255,231,170):C(172,180,157),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
         const RECT closeBounds=ShopCloseBounds();
@@ -1069,7 +1298,7 @@ namespace
 
     void DrawOpenWorldMap(HDC dc, GameSeason season, float time, int playerX, int playerY,
         int bobberX, int bobberY, int fishCount, int objectiveStep, bool decorBought,
-        WorldMode::FishingState fishingState, int cameraX, int cameraY)
+        WorldMode::FishingState fishingState, int cameraX, int cameraY, const bool* fruitHarvested)
     {
         const WorldPalette palette = PaletteFor(season);
         Fill(dc, 0, 0, kWorldWidth, kWorldHeight, palette.water);
@@ -1120,6 +1349,21 @@ namespace
                 if (gx > 2890 && gx < 3240 && gy > 320 && gy < 990) continue;
                 DrawTree(dc, gx, gy, palette, season, ((seed >> 4) % 3u == 0u && gy < 600) ? 2 : 1);
             }
+        }
+
+        for (int i = 0; i < kFruitPatchCount; ++i)
+        {
+            const FruitPatch& patch = kFruitPatches[i];
+            if (patch.x < cameraX - 55 || patch.x > cameraX + kCanvasWidth + 55 ||
+                patch.y < cameraY - 55 || patch.y > cameraY + kCanvasHeight + 55)
+                continue;
+            const FruitInfo& fruit = kFruitCatalog[FruitIndexForSeason(season, patch.fruitProfile)];
+            const unsigned variation = static_cast<unsigned>(i * 977 + SeasonIndex(season) * 137);
+            DrawFruitPatch(dc,patch.x,patch.y,fruit,fruitHarvested[i],variation);
+            const int fruitDx = playerX - patch.x;
+            const int fruitDy = playerY - patch.y;
+            if (!fruitHarvested[i] && fruitDx*fruitDx + fruitDy*fruitDy <= 230*230)
+                DrawNameTag(dc,patch.x,patch.y-54,L"클릭 수확",FruitRarityColor(fruit.rarity));
         }
 
         for (int i = 0; i < 30; ++i)
@@ -1402,7 +1646,7 @@ namespace
 
     void DrawFishingScene(HDC dc, GameSeason season, WorldMode::WaterZone zone, float time,
         WorldMode::FishingState state, float timer, float fishProgress, float lineTension,
-        bool reeling, float surgeSeconds, float clickPulse, const wchar_t* fishName)
+        bool reeling, float surgeSeconds, float clickPulse, const wchar_t* fishName, int fishRarity)
     {
         const WorldPalette palette=PaletteFor(season);
         const bool winter=season==GameSeason::Winter;
@@ -1664,8 +1908,8 @@ namespace
         {
             Text(dc,L"낚시 성공!",sceneStatus,22,FW_BOLD,C(255,225,151),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
             wchar_t result[128]{};
-            wsprintfW(result,L"%s을(를) 낚았어요!",fishName?fishName:L"물고기");
-            Text(dc,result,sceneHint,17,FW_BOLD,C(226,233,202),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+            wsprintfW(result,L"%s  ·  %s 물고기",fishName?fishName:L"물고기",RarityLabel(fishRarity));
+            Text(dc,result,sceneHint,17,FW_BOLD,RarityColor(fishRarity),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
             EllipseFill(dc,588,548,692,610,C(240,201,125),C(81,73,52));
             POINT rewardFish[]={{601,579},{615,563},{657,563},{679,579},{657,595},{615,595}};
             Poly(dc,rewardFish,6,C(68,119,138),C(49,70,70));
@@ -1785,6 +2029,17 @@ void WorldMode::Begin(GameSeason season)
     fishingClickPulse_ = 0.0f;
     fishingReelHeld_ = false;
     fishCount_ = 0;
+    fishSaleValue_ = 0;
+    lastFishRarity_ = 0;
+    for (int& count : fruitCounts_)
+        count = 0;
+    for (bool& harvested : fruitHarvested_)
+        harvested = false;
+    rareFishBonus_ = 0;
+    rareBuffCatches_ = 0;
+    fishRngState_ = static_cast<unsigned int>(GetTickCount()) ^ 0xA341316Cu;
+    if (fishRngState_ == 0)
+        fishRngState_ = 0x6D2B79F5u;
     lastFishName_ = L"아직 없음";
     gold_ = 0;
     objectiveStep_ = 0;
@@ -1950,6 +2205,31 @@ int WorldMode::NpcAt(int x, int y) const
     return 0;
 }
 
+int WorldMode::FruitPatchAt(int x, int y) const
+{
+    for (int i = 0; i < kFruitPatchCount; ++i)
+    {
+        const FruitPatch& patch = kFruitPatches[i];
+        if (x >= patch.x - 45 && x <= patch.x + 45 && y >= patch.y - 39 && y <= patch.y + 21)
+            return i;
+    }
+    return -1;
+}
+
+int WorldMode::RollFishRarity()
+{
+    fishRngState_ ^= fishRngState_ << 13;
+    fishRngState_ ^= fishRngState_ >> 17;
+    fishRngState_ ^= fishRngState_ << 5;
+    const int roll = static_cast<int>(fishRngState_ % 100u);
+    const int rareChance = 5 + rareFishBonus_;
+    if (roll < rareChance)
+        return 2;
+    if (roll < rareChance + 25)
+        return 1;
+    return 0;
+}
+
 bool WorldMode::IsNearNpc(Npc npc) const
 {
     int x = kNaruX;
@@ -2040,9 +2320,17 @@ void WorldMode::LandFish()
 {
     if (fishingState_ != FishingState::Fighting)
         return;
+    lastFishRarity_ = RollFishRarity();
+    lastFishName_ = FishForRarity(season_, fishingZone_, lastFishRarity_);
     ++fishCount_;
+    fishSaleValue_ += FishSaleValue(lastFishRarity_);
+    if (rareBuffCatches_ > 0)
+    {
+        --rareBuffCatches_;
+        if (rareBuffCatches_ == 0)
+            rareFishBonus_ = 0;
+    }
     objectiveStep_ = std::max(objectiveStep_, 2);
-    lastFishName_ = FishForZone(season_, fishingZone_);
     fishingState_ = FishingState::Caught;
     fishingTimer_ = 3.6f;
     fishProgress_ = 100.0f;
@@ -2078,7 +2366,10 @@ void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int c
     if (paused_)
         pointerOnControl_ = Inside(x, y, 492, 417, 803, 481);
     else if (inventoryOpen_)
-        pointerOnControl_ = Inside(x, y, 518, 477, 766, 526);
+        pointerOnControl_ = Inside(x, y, 518, 477, 766, 526) ||
+            InsideRect(x,y,FruitInventorySlotBounds(0)) ||
+            InsideRect(x,y,FruitInventorySlotBounds(1)) ||
+            InsideRect(x,y,FruitInventorySlotBounds(2));
     else if (fishingState_ != FishingState::Idle)
         pointerOnControl_ = true;
     else if (mapOpen_)
@@ -2141,9 +2432,9 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
         {
             if (fishCount_ > 0)
             {
-                const int earnings = fishCount_ * 60;
-                gold_ += earnings;
+                gold_ += fishSaleValue_;
                 fishCount_ = 0;
+                fishSaleValue_ = 0;
                 firstFishSold_ = true;
                 objectiveStep_ = std::max(objectiveStep_, 3);
                 Notify(L"물고기를 판매했어요. 골드로 원하는 가구를 골라보세요.");
@@ -2183,6 +2474,25 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
     }
     if (inventoryOpen_)
     {
+        for (int slot = 0; slot < 3; ++slot)
+        {
+            if (!InsideRect(x,y,FruitInventorySlotBounds(slot)))
+                continue;
+            const int fruitIndex = FruitIndexForSeason(season_,slot);
+            if (fruitCounts_[fruitIndex] <= 0)
+                return;
+            const FruitInfo& fruit = kFruitCatalog[fruitIndex];
+            --fruitCounts_[fruitIndex];
+            rareFishBonus_ = fruit.rareFishBonus;
+            rareBuffCatches_ = 3;
+            if (fruit.rarity == FruitRarity::Rare)
+                Notify(L"희귀 열매를 먹었어요. 다음 3회의 낚시에서 희귀 물고기 확률이 14% 올라가요.");
+            else if (fruit.rarity == FruitRarity::Uncommon)
+                Notify(L"고급 열매를 먹었어요. 다음 3회의 낚시에서 희귀 물고기 확률이 8% 올라가요.");
+            else
+                Notify(L"열매를 먹었어요. 다음 3회의 낚시에서 희귀 물고기 확률이 4% 올라가요.");
+            return;
+        }
         if (Inside(x, y, 518, 477, 766, 526) || !Inside(x, y, 327, 144, 955, 579))
             inventoryOpen_ = false;
         return;
@@ -2237,6 +2547,28 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
 
     const int worldX = x + cameraX_;
     const int worldY = y + cameraY_;
+    const int fruitPatchIndex = FruitPatchAt(worldX,worldY);
+    if (fruitPatchIndex >= 0)
+    {
+        const FruitPatch& patch = kFruitPatches[fruitPatchIndex];
+        const int dx = playerX_ - patch.x;
+        const int dy = playerY_ - patch.y;
+        if (dx*dx + dy*dy > 175*175)
+        {
+            Notify(L"열매 덤불 가까이 다가가서 클릭해 수확하세요.");
+            return;
+        }
+        if (fruitHarvested_[fruitPatchIndex])
+        {
+            Notify(L"이 덤불의 열매는 이미 모두 수확했어요.");
+            return;
+        }
+        const int fruitIndex = FruitIndexForSeason(season_,patch.fruitProfile);
+        fruitCounts_[fruitIndex] += patch.yield;
+        fruitHarvested_[fruitPatchIndex] = true;
+        Notify(L"계절 열매를 수확했어요. TAB 키로 가방에서 열매와 낚시 효과를 확인하세요.");
+        return;
+    }
     const int npc = NpcAt(worldX, worldY);
     if (npc != 0)
     {
@@ -2384,9 +2716,9 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
     if (fishingState_ != FishingState::Idle)
     {
         DrawFishingScene(buffer,season_,fishingZone_,elapsedSeconds_,fishingState_,fishingTimer_,
-            fishProgress_,lineTension_,fishingReelHeld_,fightSurgeSeconds_,fishingClickPulse_,lastFishName_);
+            fishProgress_,lineTension_,fishingReelHeld_,fightSurgeSeconds_,fishingClickPulse_,lastFishName_,lastFishRarity_);
         if (inventoryOpen_)
-            DrawInventory(buffer,lastFishName_,fishCount_,gold_);
+            DrawInventory(buffer,lastFishName_,fishCount_,gold_,season_,fruitCounts_,rareFishBonus_,rareBuffCatches_,lastFishRarity_);
         if (paused_)
             DrawPause(buffer);
     }
@@ -2401,7 +2733,7 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
         SetViewportExtEx(worldBuffer, kCanvasWidth, kCanvasHeight, nullptr);
         SetViewportOrgEx(worldBuffer, -cameraX_, -cameraY_, nullptr);
         DrawOpenWorldMap(worldBuffer, season_, elapsedSeconds_, playerX_, playerY_, bobberX_, bobberY_,
-            fishCount_, objectiveStep_, decorBought_, fishingState_, cameraX_, cameraY_);
+            fishCount_, objectiveStep_, decorBought_, fishingState_, cameraX_, cameraY_, fruitHarvested_);
         SetMapMode(worldBuffer, MM_TEXT);
         SetViewportOrgEx(worldBuffer, 0, 0, nullptr);
         SetStretchBltMode(buffer, COLORONCOLOR);
@@ -2424,11 +2756,11 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
             if (dialogueOpen_)
                 DrawDialogue(buffer, dialogueNpc_, guideTalked_, fishCount_, firstFishSold_, decorBought_, gold_);
             if (inventoryOpen_)
-                DrawInventory(buffer, lastFishName_, fishCount_, gold_);
+                DrawInventory(buffer, lastFishName_, fishCount_, gold_, season_, fruitCounts_, rareFishBonus_, rareBuffCatches_, lastFishRarity_);
             if (paused_)
                 DrawPause(buffer);
             if (shopOpen_)
-                DrawShop(buffer, gold_, fishCount_, shopPage_, selectedOffer_, decorOwned_);
+                DrawShop(buffer, gold_, fishCount_, fishSaleValue_, shopPage_, selectedOffer_, decorOwned_);
             if (toastSeconds_ > 0.0f && !dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_)
             {
                 RoundBox(buffer,380,112,902,157,C(37,55,51),C(191,164,112),12,1);

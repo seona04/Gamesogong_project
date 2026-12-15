@@ -1524,8 +1524,8 @@ namespace
     }
 
     void DrawOpenWorldMap(HDC dc, GameSeason season, float time, int playerX, int playerY,
-        int bobberX, int bobberY, int fishCount, int objectiveStep, bool decorBought,
-        WorldMode::FishingState fishingState, int cameraX, int cameraY, const bool* fruitHarvested)
+        int fishCount, int objectiveStep, bool decorBought, int cameraX, int cameraY,
+        const bool* fruitHarvested)
     {
         const WorldPalette palette = PaletteFor(season);
         Fill(dc, 0, 0, kWorldWidth, kWorldHeight, palette.water);
@@ -1643,14 +1643,6 @@ namespace
             RECT mark{ kMarketX - 8, kMarketY - 156, kMarketX + 8, kMarketY - 137 };
             Text(dc, L"!", mark, 16, FW_BOLD, C(73,53,37), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
         }
-        DrawPlayer(dc, playerX, playerY, time);
-        if (fishingState != WorldMode::FishingState::Idle)
-        {
-            Line(dc, playerX + 21, playerY - 38, bobberX, bobberY, C(222,218,184), 1);
-            EllipseFill(dc, bobberX - 8, bobberY - 6, bobberX + 9, bobberY + 7,
-                fishingState == WorldMode::FishingState::Bite ? C(250,194,102) : C(244,231,186), C(61,95,105));
-        }
-
         if (season == GameSeason::Spring || season == GameSeason::Autumn || season == GameSeason::Winter)
         {
             for (int i = 0; i < 20; ++i)
@@ -1845,13 +1837,49 @@ namespace
         RestoreDC(dc,saved);
     }
 
+    void DrawMapGeographyInPanel(HDC dc, RECT bounds, GameSeason season, float time,
+        int playerX, int playerY, bool showLandmarks, bool followPlayer, bool compactOverview)
+    {
+        const int width = bounds.right - bounds.left;
+        const int height = bounds.bottom - bounds.top;
+        if (width <= 0 || height <= 0)
+            return;
+
+        HDC mapDc = CreateCompatibleDC(dc);
+        if (!mapDc)
+            return;
+        HBITMAP mapBitmap = CreateCompatibleBitmap(dc, width, height);
+        if (!mapBitmap)
+        {
+            DeleteDC(mapDc);
+            return;
+        }
+
+        HGDIOBJ oldBitmap = SelectObject(mapDc, mapBitmap);
+        SetMapMode(mapDc, MM_TEXT);
+        SetViewportOrgEx(mapDc, 0, 0, nullptr);
+        Fill(mapDc, 0, 0, width, height, PaletteFor(season).water);
+        DrawMapGeography(mapDc, RECT{ 0, 0, width, height }, season, time,
+            playerX, playerY, showLandmarks, followPlayer, compactOverview);
+
+        SetMapMode(mapDc, MM_TEXT);
+        SetViewportOrgEx(mapDc, 0, 0, nullptr);
+        SetStretchBltMode(dc, COLORONCOLOR);
+        StretchBlt(dc, bounds.left, bounds.top, width, height,
+            mapDc, 0, 0, width, height, SRCCOPY);
+
+        SelectObject(mapDc, oldBitmap);
+        DeleteObject(mapBitmap);
+        DeleteDC(mapDc);
+    }
+
     void DrawMiniMap(HDC dc, GameSeason season, float time, int playerX, int playerY)
     {
         const RECT panel=MiniMapBounds();
         DrawOrnatePanel(dc,panel,C(43,59,53),C(226,189,128));
         const RECT area=MiniMapArea();
         RoundBox(dc,area.left,area.top,area.right,area.bottom,PaletteFor(season).water,C(210,188,137),8,1);
-        DrawMapGeography(dc,area,season,time,playerX,playerY,true,false,true);
+        DrawMapGeographyInPanel(dc,area,season,time,playerX,playerY,true,false,true);
     }
 
     void DrawWorldMapOverlay(HDC dc, GameSeason season, float time, int playerX, int playerY)
@@ -1864,7 +1892,7 @@ namespace
         const RECT area=WorldMapArea();
         RoundBox(dc,area.left-4,area.top-4,area.right+4,area.bottom+4,C(57,66,55),C(178,157,112),10,1);
         RoundBox(dc,area.left,area.top,area.right,area.bottom,PaletteFor(season).water,C(210,188,137),7,1);
-        DrawMapGeography(dc,area,season,time,playerX,playerY,true,false,false);
+        DrawMapGeographyInPanel(dc,area,season,time,playerX,playerY,true,false,false);
 
         // Text-free compass rose and close glyph.
         const int cx=145,cy=62;
@@ -3485,8 +3513,8 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
         SetWindowExtEx(worldBuffer, kCanvasWidth, kCanvasHeight, nullptr);
         SetViewportExtEx(worldBuffer, kCanvasWidth, kCanvasHeight, nullptr);
         SetViewportOrgEx(worldBuffer, -cameraX_, -cameraY_, nullptr);
-        DrawOpenWorldMap(worldBuffer, season_, elapsedSeconds_, playerX_, playerY_, bobberX_, bobberY_,
-            fishCount_, objectiveStep_, decorBought_, fishingState_, cameraX_, cameraY_, fruitHarvested_);
+        DrawOpenWorldMap(worldBuffer, season_, elapsedSeconds_, playerX_, playerY_,
+            fishCount_, objectiveStep_, decorBought_, cameraX_, cameraY_, fruitHarvested_);
         SetMapMode(worldBuffer, MM_TEXT);
         SetViewportOrgEx(worldBuffer, 0, 0, nullptr);
         SetStretchBltMode(buffer, COLORONCOLOR);
@@ -3495,6 +3523,12 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
         SelectObject(worldBuffer, oldWorldBitmap);
         DeleteObject(worldBitmap);
         DeleteDC(worldBuffer);
+
+        // Draw the avatar on the final canvas after the world blit, using the same
+        // canvas-to-window transform as the HUD so world bitmap mapping cannot hide it.
+        const int screenPlayerX = playerX_ - cameraX_;
+        const int screenPlayerY = playerY_ - cameraY_;
+        DrawPlayer(buffer, screenPlayerX, screenPlayerY, elapsedSeconds_);
 
         DrawOpenWorldHud(buffer, season_, gold_, objectiveStep_, fishCount_, playerX_, playerY_);
         DrawWorldControls(buffer);

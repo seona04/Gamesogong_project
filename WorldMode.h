@@ -17,7 +17,9 @@ public:
     {
         Idle,
         Waiting,
-        Bite
+        Bite,
+        Fighting,
+        Caught
     };
 
     enum class WaterZone
@@ -41,6 +43,11 @@ private:
     GameSeason season_ = GameSeason::Spring;
     float elapsedSeconds_ = 0.0f;
     float fishingTimer_ = 0.0f;
+    float fishProgress_ = 0.0f;
+    float lineTension_ = 0.0f;
+    float fightSurgeTimer_ = 0.0f;
+    float fightSurgeSeconds_ = 0.0f;
+    float fishingClickPulse_ = 0.0f;
     float toastSeconds_ = 0.0f;
     int playerX_ = 500;
     int playerY_ = 480;
@@ -65,6 +72,7 @@ private:
     bool mapOpen_ = false;
     bool pointerOnControl_ = false;
     bool dialogueAfterSale_ = false;
+    bool fishingReelHeld_ = false;
     FishingState fishingState_ = FishingState::Idle;
     WaterZone fishingZone_ = WaterZone::None;
     Npc dialogueNpc_ = Npc::None;
@@ -78,4 +86,9 @@ private:
     void UpdateCamera();
     void Notify(const wchar_t* message, float seconds = 3.0f);
     void OpenDialogue(Npc npc);
+    void TwitchFishingLine();
+    void HookFish();
+    void PumpFish();
+    void LandFish();
+    void LeaveFishing(const wchar_t* message);
 };

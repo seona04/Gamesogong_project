@@ -703,7 +703,7 @@ namespace
         Text(dc, L"오늘의 첫걸음", goalTitle, 19, FW_BOLD, C(246, 221, 165), DT_SINGLELINE | DT_VCENTER | DT_LEFT);
         const wchar_t* goals[] = {
             L"나루에게 낚시를 배워보세요.",
-            L"바다를 클릭해 첫 물고기를 잡으세요.",
+            L"강이나 바다에서 첫 물고기를 잡으세요.",
             L"해온에게 물고기를 팔아보세요.",
             L"화분을 사거나 섬을 둘러보세요.",
             L"섬을 자유롭게 탐험해보세요."
@@ -836,8 +836,8 @@ namespace
         {
             name = L"나루 · 강가 안내인";
             message = guideTalked
-                ? L"물가를 클릭해 찌를 던져보세요. 찌가 흔들리면 물가를 다시 클릭하면 돼요."
-                : L"어서 와요! 이 섬의 물고기는 계절마다 달라요. 강이나 바닷가를 클릭해 첫 낚시를 해볼까요?";
+                ? L"물가를 클릭해 찌를 던져보세요. 입질이 오면 Space나 클릭으로 낚아채고, Space로 감으며 장력을 조절해요."
+                : L"어서 와요! 이 섬의 물고기는 계절마다 달라요. 가까운 강이나 바다를 클릭해 낚싯대를 던져보세요.";
         }
         else if (npc == WorldMode::Npc::Haeon)
         {
@@ -1358,6 +1358,286 @@ namespace
         Line(dc,close.right-17,close.top+17,close.left+17,close.bottom-17,C(250,224,177),3);
     }
 
+    void DrawFishingScene(HDC dc, GameSeason season, WorldMode::WaterZone zone, float time,
+        WorldMode::FishingState state, float timer, float fishProgress, float lineTension,
+        bool reeling, float surgeSeconds, float clickPulse, const wchar_t* fishName)
+    {
+        const WorldPalette palette=PaletteFor(season);
+        const bool winter=season==GameSeason::Winter;
+        const bool spring=season==GameSeason::Spring;
+        const int horizon=214;
+
+        // Layered sky and far shore give the fishing view its own close, cinematic framing.
+        Fill(dc,0,0,kCanvasWidth,horizon,C(108,183,204));
+        Fill(dc,0,0,kCanvasWidth,58,C(139,204,215));
+        Fill(dc,0,58,kCanvasWidth,125,C(117,184,207));
+        Fill(dc,0,125,kCanvasWidth,horizon,C(95,157,187));
+        EllipseFill(dc,1000,67,1114,181,spring?C(255,225,172):C(255,220,157),C(243,213,156));
+        EllipseFill(dc,1016,82,1099,166,C(255,235,187),C(255,235,187));
+        for(int i=0;i<7;++i)
+        {
+            const int x=(i*211+static_cast<int>(time*9.0f))%1450-100;
+            const int y=45+(i*47)%100;
+            Fill(dc,x,y,x+67,y+7,C(200,224,217));
+            Fill(dc,x+18,y-7,x+91,y,C(200,224,217));
+        }
+        POINT farIsland[]={{0,173},{68,151},{134,135},{197,144},{267,170},{331,179},{390,166},{454,183},{0,216}};
+        Poly(dc,farIsland,static_cast<int>(std::size(farIsland)),C(93,135,126),C(93,135,126));
+        POINT farIslandLight[]={{0,183},{68,161},{134,145},{197,154},{267,180},{331,189},{390,176},{454,193},{0,216}};
+        Poly(dc,farIslandLight,static_cast<int>(std::size(farIslandLight)),palette.tree,C(79,121,114));
+        Fill(dc,0,horizon,kCanvasWidth,kCanvasHeight,palette.water);
+        Fill(dc,0,horizon,kCanvasWidth,286,C(43,127,153));
+        Fill(dc,0,286,kCanvasWidth,410,C(26,105,136));
+        Fill(dc,0,410,kCanvasWidth,550,C(19,88,120));
+        Fill(dc,0,550,kCanvasWidth,kCanvasHeight,C(16,72,101));
+
+        for(int row=0;row<21;++row)
+        {
+            const int y=231+row*24;
+            const int offset=static_cast<int>(time*(row%2?22.0f:-16.0f));
+            const int length=34+(row*19)%73;
+            for(int i=0;i<5;++i)
+            {
+                const int x=(i*287+row*97+offset+1600)%1450-80;
+                const COLORREF shimmer=(row+i)%4==0?C(198,228,209):(row%3==0?palette.wave:C(65,151,164));
+                Fill(dc,x,y+(i%2)*5,x+length,y+(i%2)*5+3+(row%3==0),shimmer);
+            }
+        }
+        for(int i=0;i<13;++i)
+        {
+            const int x=812+i*30+static_cast<int>(std::sin(time*1.7f+i)*9.0f);
+            const int y=184+i%3*3;
+            Fill(dc,x,y,x+19,y+2,C(226,237,212));
+        }
+        if(zone==WorldMode::WaterZone::River)
+        {
+            POINT farBank[]={{1280,196},{1038,200},{988,218},{1001,261},{1048,304},{1062,354},
+                {1101,402},{1147,469},{1207,527},{1280,553}};
+            Poly(dc,farBank,static_cast<int>(std::size(farBank)),palette.grass,C(80,117,89));
+            for(int i=0;i<5;++i)
+            {
+                const int x=1048+i*50;
+                const int y=230+(i%2)*28;
+                EllipseFill(dc,x-28,y-25,x+27,y+18,palette.tree,C(65,105,77));
+                EllipseFill(dc,x-12,y-39,x+32,y+5,palette.treeLight,palette.tree);
+                Fill(dc,x-4,y+7,x+5,y+33,C(106,82,54));
+            }
+            Line(dc,1000,263,1048,307,C(210,197,148),4);
+            Line(dc,1048,307,1062,354,C(210,197,148),4);
+        }
+
+        // A low rocky bank on the left anchors the player while the water fills the view.
+        POINT cliff[]={{0,211},{67,245},{104,311},{125,371},{182,420},{198,494},{266,546},{337,602},{422,720},{0,720}};
+        Poly(dc,cliff,static_cast<int>(std::size(cliff)),C(73,91,94),C(46,63,69));
+        POINT cliffShade[]={{0,324},{65,350},{97,407},{146,444},{167,514},{237,562},{293,630},{342,720},{0,720}};
+        Poly(dc,cliffShade,static_cast<int>(std::size(cliffShade)),C(59,75,77),C(59,75,77));
+        for(int i=0;i<15;++i)
+        {
+            const int x=24+(i*53)%335;
+            const int y=274+(i*61)%360;
+            Fill(dc,x,y,x+18+(i%3)*9,y+4+(i%2)*3,i%2?C(117,129,117):C(99,114,111));
+            if(i%3==0) Pixel(dc,x+5,y-4,5,C(156,158,133));
+        }
+        POINT shore[]={{0,555},{73,526},{151,523},{218,541},{283,566},{344,601},{407,652},{473,720},{0,720}};
+        Poly(dc,shore,static_cast<int>(std::size(shore)),palette.sand,C(171,148,111));
+        POINT wetShore[]={{252,548},{309,560},{365,581},{424,617},{481,666},{532,720},{459,720},{400,655},{338,607},{281,574}};
+        Poly(dc,wetShore,static_cast<int>(std::size(wetShore)),C(165,182,158),C(165,182,158));
+        for(int i=0;i<22;++i)
+        {
+            const int x=17+i*19;
+            const int y=555+(i*17)%107;
+            if(x<335-(y-555)/2)
+                Pixel(dc,x,y,4+(i%3),i%4==0?C(237,215,165):C(124,130,111));
+        }
+
+        // Seasonal details keep the fishing close-up consistent with the island.
+        if(winter)
+        {
+            Fill(dc,0,534,198,544,palette.snow);
+            for(int i=0;i<20;++i)
+            {
+                const int x=(i*173+static_cast<int>(time*18.0f))%kCanvasWidth;
+                const int y=72+(i*83+static_cast<int>(time*27.0f))%540;
+                Pixel(dc,x,y,3+(i%2),palette.snow);
+            }
+        }
+        else if(spring || season==GameSeason::Autumn)
+        {
+            const COLORREF petal=spring?palette.flower:C(219,132,60);
+            for(int i=0;i<17;++i)
+            {
+                const int x=(i*137+static_cast<int>(time*(spring?17.0f:12.0f)))%kCanvasWidth;
+                const int y=91+(i*71+static_cast<int>(time*18.0f))%500;
+                Pixel(dc,x,y,4,petal);
+            }
+        }
+        for(int i=0;i<6;++i)
+        {
+            const int x=1120+i*24;
+            const int sway=static_cast<int>(std::sin(time*2.0f+i)*5.0f);
+            Line(dc,x,647,x-7+sway,583-(i%3)*14,C(58,113,81),4);
+            Pixel(dc,x-11+sway,581-(i%3)*14,6,palette.grassLight);
+        }
+
+        // Player silhouette, reel and a flexing rod are drawn large for the fishing scene.
+        const int playerX=226;
+        const int groundY=680;
+        EllipseFill(dc,146,657,310,692,C(39,59,58),C(39,59,58));
+        Fill(dc,playerX-31,groundY-66,playerX-5,groundY-4,C(60,67,78));
+        Fill(dc,playerX+7,groundY-66,playerX+34,groundY-4,C(60,67,78));
+        Fill(dc,playerX-42,groundY-10,playerX-2,groundY,C(61,48,43));
+        Fill(dc,playerX+1,groundY-10,playerX+44,groundY,C(61,48,43));
+        Fill(dc,playerX-43,groundY-155,playerX+43,groundY-61,C(48,82,91));
+        Fill(dc,playerX-37,groundY-150,playerX+37,groundY-68,C(78,132,145));
+        Fill(dc,playerX-16,groundY-152,playerX+15,groundY-69,C(233,214,168));
+        Fill(dc,playerX-54,groundY-143,playerX-42,groundY-92,C(228,174,125));
+        Fill(dc,playerX+43,groundY-144,playerX+57,groundY-105,C(228,174,125));
+        Fill(dc,playerX+40,groundY-121,playerX+58,groundY-103,C(233,181,131));
+        Fill(dc,playerX-28,groundY-213,playerX+29,groundY-151,C(228,177,132));
+        Fill(dc,playerX-35,groundY-216,playerX+31,groundY-197,C(78,56,45));
+        Fill(dc,playerX-30,groundY-199,playerX-19,groundY-163,C(65,48,43));
+        Fill(dc,playerX+18,groundY-198,playerX+30,groundY-160,C(65,48,43));
+        Fill(dc,playerX-35,groundY-158,playerX+34,groundY-146,C(192,147,91));
+        Fill(dc,playerX-47,groundY-139,playerX-36,groundY-100,C(192,147,91));
+        Fill(dc,playerX+41,groundY-106,playerX+58,groundY-91,C(233,181,131));
+
+        const int bend=static_cast<int>(std::clamp(lineTension,0.0f,100.0f)*0.72f);
+        POINT rod[]={{playerX+52,groundY-111},{330,493},{414,409},{514,326},{625,255},{741,207},{844-bend/3,195+bend}};
+        DrawRoad(dc,rod,static_cast<int>(std::size(rod)),C(45,48,45),13);
+        DrawRoad(dc,rod,static_cast<int>(std::size(rod)),C(172,119,66),7);
+        for(int i=1;i<6;++i)
+        {
+            const POINT p=rod[i];
+            EllipseFill(dc,p.x-5,p.y-5,p.x+5,p.y+5,C(202,168,104),C(62,56,46));
+        }
+        EllipseFill(dc,playerX+42,groundY-122,playerX+76,groundY-89,C(91,68,45),C(39,46,44));
+        EllipseFill(dc,playerX+50,groundY-115,playerX+68,groundY-97,C(166,129,83),C(83,66,45));
+
+        const int bobberX=966-static_cast<int>(fishProgress*1.7f);
+        const int bobberY=322+static_cast<int>(std::sin(time*3.4f)*5.0f)+(surgeSeconds>0.0f?12:0);
+        const POINT line[]={{rod[6].x,rod[6].y},{bobberX-37,bobberY-48},{bobberX,bobberY}};
+        DrawRoad(dc,line,3,C(220,225,196),2);
+        if(state==WorldMode::FishingState::Bite)
+        {
+            const int ring=23+static_cast<int>((std::sin(time*11.0f)+1.0f)*9.0f);
+            EllipseFill(dc,bobberX-ring,bobberY-ring/2,bobberX+ring,bobberY+ring/2,C(30,112,139),C(129,225,218));
+            EllipseFill(dc,bobberX-8,bobberY-15,bobberX+9,bobberY+3,C(246,112,79),C(66,75,68));
+        }
+        else
+        {
+            EllipseFill(dc,bobberX-7,bobberY-9,bobberX+8,bobberY+9,C(236,105,76),C(54,67,65));
+            Fill(dc,bobberX-5,bobberY-10,bobberX+6,bobberY-2,C(243,225,180));
+            Line(dc,bobberX,bobberY+8,bobberX-2,bobberY+21,C(67,85,80),2);
+            if(state==WorldMode::FishingState::Waiting && clickPulse>0.0f)
+            {
+                const int ripple=14+static_cast<int>((0.48f-clickPulse)*38.0f);
+                Line(dc,bobberX-ripple-11,bobberY+14,bobberX-ripple+3,bobberY+14,C(171,224,207),2);
+                Line(dc,bobberX+ripple-3,bobberY+14,bobberX+ripple+11,bobberY+14,C(171,224,207),2);
+            }
+        }
+
+        if(state==WorldMode::FishingState::Fighting || state==WorldMode::FishingState::Caught)
+        {
+            const int fishX=std::max(475,1010-static_cast<int>(fishProgress*4.1f));
+            const int fishY=438+static_cast<int>(std::sin(time*4.0f)*13.0f)+(surgeSeconds>0.0f?18:0);
+            POINT tail[]={{fishX+31,fishY},{fishX+56,fishY-20},{fishX+56,fishY+20}};
+            Poly(dc,tail,3,C(46,87,108),C(34,65,82));
+            POINT fish[]={{fishX-42,fishY},{fishX-25,fishY-17},{fishX+14,fishY-19},{fishX+39,fishY-6},
+                {fishX+39,fishY+7},{fishX+13,fishY+19},{fishX-25,fishY+17}};
+            Poly(dc,fish,7,C(77,128,144),C(34,65,82));
+            Pixel(dc,fishX-22,fishY-5,5,C(230,218,170));
+            for(int i=0;i<4;++i)
+                Fill(dc,fishX-8+i*9,fishY-11,fishX-4+i*9,fishY-4,C(149,184,179));
+            if(surgeSeconds>0.0f)
+            {
+                EllipseFill(dc,fishX-39,fishY-32,fishX+42,fishY-26,C(182,222,205),C(182,222,205));
+                EllipseFill(dc,fishX-26,fishY+28,fishX+48,fishY+33,C(182,222,205),C(182,222,205));
+            }
+        }
+
+        // Tension meter with a readable safe zone and a separate catch-progress bar.
+        DrawOrnatePanel(dc,RECT{28,242,126,557},C(39,56,52),C(216,185,126));
+        RECT tensionLabel{39,251,115,282};
+        Text(dc,L"줄 장력",tensionLabel,15,FW_BOLD,C(255,229,179),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+        const RECT gauge{57,292,97,520};
+        Fill(dc,gauge.left,gauge.top,gauge.right,gauge.bottom,C(23,38,39));
+        const int gaugeHeight=gauge.bottom-gauge.top;
+        const int safeTop=gauge.bottom-static_cast<int>(gaugeHeight*0.70f);
+        const int safeBottom=gauge.bottom-static_cast<int>(gaugeHeight*0.28f);
+        Fill(dc,gauge.left+3,safeTop,gauge.right-3,safeBottom,C(56,97,71));
+        const int tensionHeight=static_cast<int>(gaugeHeight*std::clamp(lineTension,0.0f,100.0f)/100.0f);
+        const COLORREF tensionColor=lineTension>76.0f?C(203,78,62):(lineTension>=28.0f?C(119,192,116):C(220,178,88));
+        Fill(dc,gauge.left+5,gauge.bottom-tensionHeight,gauge.right-5,gauge.bottom-3,tensionColor);
+        Frame(dc,gauge.left,gauge.top,gauge.right,gauge.bottom,C(226,196,137),2);
+        Line(dc,gauge.left-4,safeTop,gauge.right+4,safeTop,C(177,212,146),2);
+        Line(dc,gauge.left-4,safeBottom,gauge.right+4,safeBottom,C(177,212,146),2);
+        RECT dragLabel{39,526,115,550};
+        Text(dc,lineTension>76.0f?L"줄 풀기!":(reeling?L"감는 중":L"안정 구간"),dragLabel,12,FW_BOLD,
+            lineTension>76.0f?C(255,149,117):C(218,222,185),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+
+        DrawOrnatePanel(dc,RECT{329,22,951,111},C(38,55,53),C(224,188,127));
+        RECT catchTitle{356,31,714,61};
+        const wchar_t* fishingTitle=state==WorldMode::FishingState::Waiting?L"입질을 기다리는 중":
+            (state==WorldMode::FishingState::Bite?L"입질! 지금 낚아채세요":
+                (state==WorldMode::FishingState::Caught?L"포획 완료":L"물고기와 버티기"));
+        Text(dc,fishingTitle,catchTitle,18,FW_BOLD,C(255,227,170),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+        RECT zoneLabel{716,32,923,59};
+        Text(dc,zone==WorldMode::WaterZone::River?L"강 낚시":L"바다 낚시",zoneLabel,14,FW_BOLD,C(192,218,199),DT_SINGLELINE|DT_VCENTER|DT_RIGHT);
+        const RECT progressBar{359,69,921,94};
+        RoundBox(dc,progressBar.left,progressBar.top,progressBar.right,progressBar.bottom,C(23,37,38),C(164,148,105),8,1);
+        const int progressWidth=static_cast<int>((progressBar.right-progressBar.left-6)*std::clamp(fishProgress,0.0f,100.0f)/100.0f);
+        if(progressWidth>0)
+            RoundBox(dc,progressBar.left+3,progressBar.top+3,progressBar.left+3+progressWidth,progressBar.bottom-3,C(202,158,76),C(240,211,133),6,1);
+        const int fishMarker=progressBar.left+3+progressWidth;
+        EllipseFill(dc,fishMarker-9,progressBar.top-3,fishMarker+9,progressBar.bottom+3,C(91,147,156),C(239,222,169));
+        RECT hintPanel{358,616,1252,697};
+        DrawOrnatePanel(dc,hintPanel,C(40,56,52),C(225,188,126));
+        RECT sceneStatus{380,627,1230,655};
+        RECT sceneHint{380,657,1230,687};
+        if(state==WorldMode::FishingState::Waiting)
+        {
+            Text(dc,L"고요한 물결 사이로 찌가 떠 있어요",sceneStatus,19,FW_BOLD,C(255,230,180),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+            Text(dc,L"마우스 클릭 또는 Space로 미끼를 살짝 움직여 입질을 기다려요",sceneHint,14,FW_NORMAL,C(206,219,191),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+            const int waitDots=1+static_cast<int>(time*2.0f)%3;
+            for(int i=0;i<waitDots;++i) Pixel(dc,617+i*18,584,7,C(244,222,169));
+            (void)timer;
+        }
+        else if(state==WorldMode::FishingState::Bite)
+        {
+            Text(dc,L"입질! 지금 Space 또는 마우스 클릭!",sceneStatus,21,FW_BOLD,C(255,215,126),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+            Text(dc,L"물고기가 미끼를 물었어요. 빠르게 낚아채세요!",sceneHint,15,FW_NORMAL,C(235,222,184),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+            const int beat=static_cast<int>((1.9f-std::clamp(timer,0.0f,1.9f))*10.0f);
+            RoundBox(dc,543,580,737,590,C(34,45,43),C(188,159,109),6,1);
+            RoundBox(dc,546,583,546+static_cast<int>(188*std::clamp(timer/1.9f,0.0f,1.0f)),587,
+                beat%2?C(230,139,72):C(246,198,103),C(230,139,72),4,1);
+        }
+        else if(state==WorldMode::FishingState::Fighting)
+        {
+            Text(dc,L"Space를 누르고 감기 · 장력이 차면 놓기",sceneStatus,18,FW_BOLD,C(255,230,180),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+            Text(dc,L"마우스 클릭은 강하게 당기는 펌프예요 · 초록 구간에서 누르면 더 잘 끌려와요",sceneHint,13,FW_NORMAL,C(206,219,191),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+            if(clickPulse>0.0f)
+                EllipseFill(dc,playerX+67,groundY-120,playerX+87,groundY-100,C(250,220,145),C(250,220,145));
+        }
+        else
+        {
+            Text(dc,L"낚시 성공!",sceneStatus,22,FW_BOLD,C(255,225,151),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+            wchar_t result[128]{};
+            wsprintfW(result,L"%s을(를) 낚았어요!",fishName?fishName:L"물고기");
+            Text(dc,result,sceneHint,17,FW_BOLD,C(226,233,202),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+            EllipseFill(dc,588,548,692,610,C(240,201,125),C(81,73,52));
+            POINT rewardFish[]={{601,579},{615,563},{657,563},{679,579},{657,595},{615,595}};
+            Poly(dc,rewardFish,6,C(68,119,138),C(49,70,70));
+            POINT rewardTail[]={{677,579},{690,565},{690,593}};
+            Poly(dc,rewardTail,3,C(68,119,138),C(49,70,70));
+        }
+        if(state==WorldMode::FishingState::Fighting && lineTension>76.0f)
+        {
+            RECT danger{1001,210,1235,264};
+            RoundBox(dc,danger.left,danger.top,danger.right,danger.bottom,C(113,53,43),C(236,153,109),12,2);
+            Text(dc,L"장력이 높아요! Space를 놓으세요",danger,15,FW_BOLD,C(255,227,177),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+        }
+    }
+
     void DrawWorldControls(HDC dc)
     {
         RECT controls{ 365,674,925,708 };
@@ -1456,6 +1736,12 @@ void WorldMode::Begin(GameSeason season)
     cameraY_ = 0;
     bobberX_ = 0;
     bobberY_ = 0;
+    fishProgress_ = 0.0f;
+    lineTension_ = 0.0f;
+    fightSurgeTimer_ = 0.0f;
+    fightSurgeSeconds_ = 0.0f;
+    fishingClickPulse_ = 0.0f;
+    fishingReelHeld_ = false;
     fishCount_ = 0;
     lastFishName_ = L"아직 없음";
     gold_ = 0;
@@ -1486,6 +1772,8 @@ void WorldMode::Update(float deltaSeconds)
     elapsedSeconds_ += deltaSeconds;
     if (toastSeconds_ > 0.0f)
         toastSeconds_ = std::max(0.0f, toastSeconds_ - deltaSeconds);
+    if (fishingClickPulse_ > 0.0f)
+        fishingClickPulse_ = std::max(0.0f, fishingClickPulse_ - deltaSeconds);
 
     if (paused_ || inventoryOpen_ || dialogueOpen_ || shopOpen_ || mapOpen_)
         return;
@@ -1496,18 +1784,55 @@ void WorldMode::Update(float deltaSeconds)
         if (fishingTimer_ <= 0.0f)
         {
             fishingState_ = FishingState::Bite;
-            fishingTimer_ = 6.0f;
-            Notify(L"입질이에요! 찌가 있는 물가를 클릭하세요.", 4.0f);
+            fishingTimer_ = 1.9f;
+            fishingClickPulse_ = 0.0f;
         }
+        return;
     }
-    else if (fishingState_ == FishingState::Bite)
+    if (fishingState_ == FishingState::Bite)
     {
         fishingTimer_ -= deltaSeconds;
         if (fishingTimer_ <= 0.0f)
+            LeaveFishing(L"입질을 놓쳤어요. 다음에는 Space나 마우스 클릭으로 재빨리 낚아채세요.");
+        return;
+    }
+    if (fishingState_ == FishingState::Fighting)
+    {
+        if (fightSurgeSeconds_ > 0.0f)
+            fightSurgeSeconds_ = std::max(0.0f, fightSurgeSeconds_ - deltaSeconds);
+        fightSurgeTimer_ -= deltaSeconds;
+        if (fightSurgeTimer_ <= 0.0f && fightSurgeSeconds_ <= 0.0f)
         {
-            fishingState_ = FishingState::Idle;
-            Notify(L"물고기가 지나갔어요. 다시 낚싯대를 던져보세요.");
+            fightSurgeSeconds_ = 0.72f;
+            fightSurgeTimer_ = 1.8f + static_cast<float>((static_cast<int>(elapsedSeconds_ * 7.0f) % 5)) * 0.27f;
         }
+
+        const bool fishSurging = fightSurgeSeconds_ > 0.0f;
+        if (fishingReelHeld_)
+        {
+            fishProgress_ += (fishSurging ? 8.0f : 19.0f) * deltaSeconds;
+            lineTension_ += (fishSurging ? 39.0f : 17.0f) * deltaSeconds;
+        }
+        else
+        {
+            lineTension_ -= (fishSurging ? 7.0f : 31.0f) * deltaSeconds;
+            if (fishSurging)
+                fishProgress_ -= 1.5f * deltaSeconds;
+        }
+        fishProgress_ = std::clamp(fishProgress_, 0.0f, 100.0f);
+        lineTension_ = std::clamp(lineTension_, 0.0f, 100.0f);
+        if (lineTension_ >= 100.0f)
+            LeaveFishing(L"낚싯줄이 끊어졌어요. 물고기가 버틸 때 Space를 놓아 장력을 낮춰보세요.");
+        else if (fishProgress_ >= 100.0f)
+            LandFish();
+        return;
+    }
+    if (fishingState_ == FishingState::Caught)
+    {
+        fishingTimer_ -= deltaSeconds;
+        if (fishingTimer_ <= 0.0f)
+            LeaveFishing(L"낚시 성공! TAB 키로 가방에서 잡은 물고기를 확인하세요.");
+        return;
     }
 
     float dx = (keys_[3] ? 1.0f : 0.0f) - (keys_[1] ? 1.0f : 0.0f);
@@ -1614,6 +1939,91 @@ void WorldMode::OpenDialogue(Npc npc)
     dialogueAfterSale_ = false;
 }
 
+void WorldMode::TwitchFishingLine()
+{
+    if (fishingState_ != FishingState::Waiting || fishingClickPulse_ > 0.0f)
+        return;
+    fishingTimer_ = std::max(0.65f, fishingTimer_ - 0.32f);
+    fishingClickPulse_ = 0.48f;
+}
+
+void WorldMode::HookFish()
+{
+    if (fishingState_ != FishingState::Bite)
+        return;
+    fishingState_ = FishingState::Fighting;
+    fishingTimer_ = 0.0f;
+    fishProgress_ = 0.0f;
+    lineTension_ = 30.0f;
+    fightSurgeTimer_ = 1.25f;
+    fightSurgeSeconds_ = 0.0f;
+    fishingClickPulse_ = 0.0f;
+    fishingReelHeld_ = false;
+}
+
+void WorldMode::PumpFish()
+{
+    if (fishingState_ != FishingState::Fighting)
+        return;
+
+    if (lineTension_ < 28.0f)
+    {
+        fishProgress_ += 4.0f;
+        lineTension_ += 9.0f;
+    }
+    else if (lineTension_ <= 70.0f)
+    {
+        fishProgress_ += 12.0f;
+        lineTension_ += 13.0f;
+    }
+    else if (lineTension_ <= 84.0f)
+    {
+        fishProgress_ += 4.0f;
+        lineTension_ += 19.0f;
+    }
+    else
+    {
+        fishProgress_ += 1.0f;
+        lineTension_ += 25.0f;
+    }
+    fishingClickPulse_ = 0.42f;
+
+    if (lineTension_ >= 100.0f)
+        LeaveFishing(L"낚싯줄이 끊어졌어요. 물고기가 버틸 때 Space를 놓아 장력을 낮춰보세요.");
+    else if (fishProgress_ >= 100.0f)
+        LandFish();
+}
+
+void WorldMode::LandFish()
+{
+    if (fishingState_ != FishingState::Fighting)
+        return;
+    ++fishCount_;
+    objectiveStep_ = std::max(objectiveStep_, 2);
+    lastFishName_ = FishForZone(season_, fishingZone_);
+    fishingState_ = FishingState::Caught;
+    fishingTimer_ = 3.6f;
+    fishProgress_ = 100.0f;
+    lineTension_ = 0.0f;
+    fishingReelHeld_ = false;
+    ClearInput();
+}
+
+void WorldMode::LeaveFishing(const wchar_t* message)
+{
+    fishingState_ = FishingState::Idle;
+    fishingZone_ = WaterZone::None;
+    fishingTimer_ = 0.0f;
+    fishProgress_ = 0.0f;
+    lineTension_ = 0.0f;
+    fightSurgeTimer_ = 0.0f;
+    fightSurgeSeconds_ = 0.0f;
+    fishingClickPulse_ = 0.0f;
+    ClearInput();
+    if (message)
+        Notify(message, 4.0f);
+}
+
 void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int clientHeight)
 {
     int x = 0;
@@ -1623,7 +2033,13 @@ void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int c
         pointerOnControl_ = false;
         return;
     }
-    if (mapOpen_)
+    if (paused_)
+        pointerOnControl_ = Inside(x, y, 492, 417, 803, 481);
+    else if (inventoryOpen_)
+        pointerOnControl_ = Inside(x, y, 518, 477, 766, 526);
+    else if (fishingState_ != FishingState::Idle)
+        pointerOnControl_ = true;
+    else if (mapOpen_)
         pointerOnControl_ = InsideRect(x,y,WorldMapPanel());
     else if (shopOpen_)
     {
@@ -1632,10 +2048,6 @@ void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int c
             InsideRect(x, y, ShopCloseBounds()) || InsideRect(x, y, ShopPreviousBounds()) ||
             InsideRect(x, y, ShopNextBounds());
     }
-    else if (paused_)
-        pointerOnControl_ = Inside(x, y, 492, 417, 803, 481);
-    else if (inventoryOpen_)
-        pointerOnControl_ = Inside(x, y, 518, 477, 766, 526);
     else if (dialogueOpen_)
         pointerOnControl_ = Inside(x, y, 771, 624, 1207, 672);
     else if (InsideRect(x,y,MiniMapBounds()))
@@ -1657,7 +2069,8 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
             mapOpen_ = false;
         return;
     }
-    if (InsideRect(x,y,MiniMapBounds()))
+    if (fishingState_ == FishingState::Idle && !paused_ && !inventoryOpen_ && !dialogueOpen_ && !shopOpen_ &&
+        InsideRect(x,y,MiniMapBounds()))
     {
         mapOpen_ = true;
         return;
@@ -1748,7 +2161,7 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
                 objectiveStep_ = std::max(objectiveStep_, 1);
                 dialogueOpen_ = false;
                 dialogueNpc_ = Npc::None;
-                Notify(L"좋아요. 이제 부두 아래 물가를 클릭해 찌를 던져보세요.");
+                Notify(L"좋아요. 이제 강이나 바다를 클릭해 찌를 던져보세요.");
                 return;
             }
             if (dialogueNpc_ == Npc::Haeon)
@@ -1764,6 +2177,19 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
             dialogueNpc_ = Npc::None;
             return;
         }
+        return;
+    }
+
+    if (fishingState_ != FishingState::Idle)
+    {
+        if (fishingState_ == FishingState::Waiting)
+            TwitchFishingLine();
+        else if (fishingState_ == FishingState::Bite)
+            HookFish();
+        else if (fishingState_ == FishingState::Fighting)
+            PumpFish();
+        else if (fishingState_ == FishingState::Caught)
+            LeaveFishing(L"낚시 성공! TAB 키로 가방에서 잡은 물고기를 확인하세요.");
         return;
     }
 
@@ -1792,24 +2218,6 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
             Notify(L"물가에 조금 더 가까이 가서 낚시해보세요.");
             return;
         }
-        if (fishingState_ == FishingState::Bite)
-        {
-            const int bx = worldX - bobberX_;
-            const int by = worldY - bobberY_;
-            if (bx * bx + by * by <= 105 * 105)
-            {
-                fishingState_ = FishingState::Idle;
-                fishingTimer_ = 0.0f;
-                ++fishCount_;
-                objectiveStep_ = 2;
-                const wchar_t* name = FishForZone(season_, fishingZone_);
-                lastFishName_ = name;
-                wchar_t message[96]{};
-                wsprintfW(message, L"%s을(를) 잡았어요! TAB 키로 가방을 확인하세요.", name);
-                Notify(message, 4.0f);
-            }
-            return;
-        }
         if (fishingState_ == FishingState::Idle)
         {
             bobberX_ = worldX;
@@ -1817,6 +2225,12 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
             fishingZone_ = zone;
             fishingState_ = FishingState::Waiting;
             fishingTimer_ = 2.0f + static_cast<float>((static_cast<int>(elapsedSeconds_ * 3.0f) % 5)) * 0.35f;
+            fishProgress_ = 0.0f;
+            lineTension_ = 0.0f;
+            fightSurgeTimer_ = 0.0f;
+            fightSurgeSeconds_ = 0.0f;
+            fishingClickPulse_ = 0.0f;
+            ClearInput();
             Notify(L"찌를 던졌어요. 물결을 살펴보며 입질을 기다리세요.");
         }
         return;
@@ -1825,15 +2239,36 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
 
 void WorldMode::HandleKeyDown(WPARAM key, bool isRepeat)
 {
-    if (key == 'W' || key == VK_UP) keys_[0] = true;
-    if (key == 'A' || key == VK_LEFT) keys_[1] = true;
-    if (key == 'S' || key == VK_DOWN) keys_[2] = true;
-    if (key == 'D' || key == VK_RIGHT) keys_[3] = true;
+    if (key == 'W' || key == VK_UP) { if (fishingState_ == FishingState::Idle) keys_[0] = true; return; }
+    if (key == 'A' || key == VK_LEFT) { if (fishingState_ == FishingState::Idle) keys_[1] = true; return; }
+    if (key == 'S' || key == VK_DOWN) { if (fishingState_ == FishingState::Idle) keys_[2] = true; return; }
+    if (key == 'D' || key == VK_RIGHT) { if (fishingState_ == FishingState::Idle) keys_[3] = true; return; }
+    if (key == VK_SPACE)
+    {
+        if (paused_ || inventoryOpen_)
+            return;
+        if (fishingState_ == FishingState::Fighting)
+            fishingReelHeld_ = true;
+        else if (!isRepeat && fishingState_ == FishingState::Waiting)
+            TwitchFishingLine();
+        else if (!isRepeat && fishingState_ == FishingState::Bite)
+            HookFish();
+        else if (!isRepeat && fishingState_ == FishingState::Caught)
+            LeaveFishing(L"낚시 성공! TAB 키로 가방에서 잡은 물고기를 확인하세요.");
+        return;
+    }
     if (isRepeat)
         return;
     if (key == VK_ESCAPE && mapOpen_)
     {
         mapOpen_ = false;
+        return;
+    }
+    if (key == VK_ESCAPE && fishingState_ != FishingState::Idle)
+    {
+        LeaveFishing(fishingState_ == FishingState::Caught
+            ? L"낚시 성공! TAB 키로 가방에서 잡은 물고기를 확인하세요."
+            : L"낚시를 접고 물가로 돌아왔어요.");
         return;
     }
     if (key == VK_TAB)
@@ -1867,6 +2302,11 @@ void WorldMode::HandleKeyDown(WPARAM key, bool isRepeat)
 
 void WorldMode::HandleKeyUp(WPARAM key)
 {
+    if (key == VK_SPACE)
+    {
+        fishingReelHeld_ = false;
+        return;
+    }
     if (key == 'W' || key == VK_UP) keys_[0] = false;
     if (key == 'A' || key == VK_LEFT) keys_[1] = false;
     if (key == 'S' || key == VK_DOWN) keys_[2] = false;
@@ -1877,6 +2317,7 @@ void WorldMode::ClearInput()
 {
     for (bool& key : keys_)
         key = false;
+    fishingReelHeld_ = false;
 }
 
 void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
@@ -1894,52 +2335,64 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
     const int offsetX = (clientWidth - viewWidth) / 2;
     const int offsetY = (clientHeight - viewHeight) / 2;
 
-    // Draw the world at a fixed pixel-art resolution, then scale it with nearest-neighbour sampling.
-    HDC worldBuffer = CreateCompatibleDC(target);
-    HBITMAP worldBitmap = CreateCompatibleBitmap(target, kCanvasWidth / 2, kCanvasHeight / 2);
-    HGDIOBJ oldWorldBitmap = SelectObject(worldBuffer, worldBitmap);
-    SetMapMode(worldBuffer, MM_ANISOTROPIC);
-    SetWindowExtEx(worldBuffer, kCanvasWidth, kCanvasHeight, nullptr);
-    SetViewportExtEx(worldBuffer, kCanvasWidth / 2, kCanvasHeight / 2, nullptr);
-    SetViewportOrgEx(worldBuffer, -cameraX_ / 2, -cameraY_ / 2, nullptr);
-    DrawOpenWorldMap(worldBuffer, season_, elapsedSeconds_, playerX_, playerY_, bobberX_, bobberY_,
-        fishCount_, objectiveStep_, decorBought_, fishingState_, cameraX_, cameraY_);
-    SetMapMode(worldBuffer, MM_TEXT);
-    SetViewportOrgEx(worldBuffer, 0, 0, nullptr);
-    SetStretchBltMode(buffer, COLORONCOLOR);
-    StretchBlt(buffer, offsetX, offsetY, viewWidth, viewHeight,
-        worldBuffer, 0, 0, kCanvasWidth / 2, kCanvasHeight / 2, SRCCOPY);
-    SelectObject(worldBuffer, oldWorldBitmap);
-    DeleteObject(worldBitmap);
-    DeleteDC(worldBuffer);
-
     SetMapMode(buffer, MM_ANISOTROPIC);
     SetWindowExtEx(buffer, kCanvasWidth, kCanvasHeight, nullptr);
     SetViewportExtEx(buffer, viewWidth, viewHeight, nullptr);
     SetViewportOrgEx(buffer, offsetX, offsetY, nullptr);
-    DrawOpenWorldHud(buffer, season_, gold_, objectiveStep_, fishCount_, playerX_, playerY_);
-    DrawWorldControls(buffer);
-    if (mapOpen_)
+    if (fishingState_ != FishingState::Idle)
     {
-        DrawWorldMapOverlay(buffer,season_,elapsedSeconds_,playerX_,playerY_);
+        DrawFishingScene(buffer,season_,fishingZone_,elapsedSeconds_,fishingState_,fishingTimer_,
+            fishProgress_,lineTension_,fishingReelHeld_,fightSurgeSeconds_,fishingClickPulse_,lastFishName_);
+        if (inventoryOpen_)
+            DrawInventory(buffer,lastFishName_,fishCount_,gold_);
+        if (paused_)
+            DrawPause(buffer);
     }
     else
     {
-        if (!dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_)
-            DrawMiniMap(buffer,season_,elapsedSeconds_,playerX_,playerY_);
-        if (dialogueOpen_)
-            DrawDialogue(buffer, dialogueNpc_, guideTalked_, fishCount_, firstFishSold_, decorBought_, gold_);
-        if (inventoryOpen_)
-            DrawInventory(buffer, lastFishName_, fishCount_, gold_);
-        if (paused_)
-            DrawPause(buffer);
-        if (shopOpen_)
-            DrawShop(buffer, gold_, fishCount_, shopPage_, selectedOffer_, decorOwned_);
-        if (toastSeconds_ > 0.0f && !dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_)
+        // Draw the world at a fixed pixel-art resolution, then scale it with nearest-neighbour sampling.
+        HDC worldBuffer = CreateCompatibleDC(target);
+        HBITMAP worldBitmap = CreateCompatibleBitmap(target, kCanvasWidth / 2, kCanvasHeight / 2);
+        HGDIOBJ oldWorldBitmap = SelectObject(worldBuffer, worldBitmap);
+        SetMapMode(worldBuffer, MM_ANISOTROPIC);
+        SetWindowExtEx(worldBuffer, kCanvasWidth, kCanvasHeight, nullptr);
+        SetViewportExtEx(worldBuffer, kCanvasWidth / 2, kCanvasHeight / 2, nullptr);
+        SetViewportOrgEx(worldBuffer, -cameraX_ / 2, -cameraY_ / 2, nullptr);
+        DrawOpenWorldMap(worldBuffer, season_, elapsedSeconds_, playerX_, playerY_, bobberX_, bobberY_,
+            fishCount_, objectiveStep_, decorBought_, fishingState_, cameraX_, cameraY_);
+        SetMapMode(worldBuffer, MM_TEXT);
+        SetViewportOrgEx(worldBuffer, 0, 0, nullptr);
+        SetStretchBltMode(buffer, COLORONCOLOR);
+        StretchBlt(buffer, offsetX, offsetY, viewWidth, viewHeight,
+            worldBuffer, 0, 0, kCanvasWidth / 2, kCanvasHeight / 2, SRCCOPY);
+        SelectObject(worldBuffer, oldWorldBitmap);
+        DeleteObject(worldBitmap);
+        DeleteDC(worldBuffer);
+
+        DrawOpenWorldHud(buffer, season_, gold_, objectiveStep_, fishCount_, playerX_, playerY_);
+        DrawWorldControls(buffer);
+        if (mapOpen_)
         {
-            RoundBox(buffer,380,112,902,157,C(37,55,51),C(191,164,112),12,1);
-            RECT toast{ 390, 115, 892, 154 };
-            Text(buffer, toastText_, toast, 16, FW_BOLD, C(248, 229, 185), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+            DrawWorldMapOverlay(buffer,season_,elapsedSeconds_,playerX_,playerY_);
+        }
+        else
+        {
+            if (!dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_)
+                DrawMiniMap(buffer,season_,elapsedSeconds_,playerX_,playerY_);
+            if (dialogueOpen_)
+                DrawDialogue(buffer, dialogueNpc_, guideTalked_, fishCount_, firstFishSold_, decorBought_, gold_);
+            if (inventoryOpen_)
+                DrawInventory(buffer, lastFishName_, fishCount_, gold_);
+            if (paused_)
+                DrawPause(buffer);
+            if (shopOpen_)
+                DrawShop(buffer, gold_, fishCount_, shopPage_, selectedOffer_, decorOwned_);
+            if (toastSeconds_ > 0.0f && !dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_)
+            {
+                RoundBox(buffer,380,112,902,157,C(37,55,51),C(191,164,112),12,1);
+                RECT toast{ 390, 115, 892, 154 };
+                Text(buffer, toastText_, toast, 16, FW_BOLD, C(248, 229, 185), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+            }
         }
     }
 

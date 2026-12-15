@@ -83,10 +83,12 @@
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="TitleMode.cpp" />
+    <ClCompile Include="HouseInteriorMode.cpp" />
     <ClCompile Include="WorldMode.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="TitleMode.h" />
+    <ClInclude Include="HouseInteriorMode.h" />
     <ClInclude Include="WorldMode.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

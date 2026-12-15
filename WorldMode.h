@@ -1,6 +1,7 @@
 #pragma once
 
 #include "TitleMode.h"
+#include "HouseInteriorMode.h"
 
 class WorldMode
 {
@@ -63,7 +64,7 @@ private:
     int objectiveStep_ = 0;
     int shopPage_ = 0;
     int selectedOffer_ = 0;
-    int decorOwned_[18]{};
+    int decorOwned_[kHomeDecorItemCount]{};
     int fruitCounts_[12]{};
     int rareFishBonus_ = 0;
     int rareBuffCatches_ = 0;
@@ -78,6 +79,7 @@ private:
     bool dialogueOpen_ = false;
     bool shopOpen_ = false;
     bool rodUpgradeOpen_ = false;
+    bool insideHome_ = false;
     bool mapOpen_ = false;
     bool pointerOnControl_ = false;
     bool dialogueAfterSale_ = false;
@@ -85,6 +87,7 @@ private:
     FishingState fishingState_ = FishingState::Idle;
     WaterZone fishingZone_ = WaterZone::None;
     Npc dialogueNpc_ = Npc::None;
+    HouseInteriorMode houseInterior_;
     const wchar_t* toastText_ = L"";
     const wchar_t* lastFishName_ = L"";
 

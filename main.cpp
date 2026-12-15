@@ -92,7 +92,7 @@ namespace
     }
 }
 
-int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand)
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
 {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
@@ -108,7 +108,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand)
     if (!RegisterClassExW(&windowClass))
         return 1;
 
-    const DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+    const DWORD style = WS_OVERLAPPEDWINDOW;
     RECT windowRect{ 0, 0, kClientWidth, kClientHeight };
     AdjustWindowRect(&windowRect, style, FALSE);
     const int windowWidth = windowRect.right - windowRect.left;
@@ -123,7 +123,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand)
     if (!window)
         return 1;
 
-    ShowWindow(window, showCommand);
+    ShowWindow(window, SW_MAXIMIZE);
     UpdateWindow(window);
 
     MSG message{};

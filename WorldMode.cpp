@@ -235,6 +235,7 @@ namespace
     }
 
     void Line(HDC dc, int x1, int y1, int x2, int y2, COLORREF color, int width);
+    void Pixel(HDC dc, int x, int y, int size, COLORREF color);
 
     void DrawOrnatePanel(HDC dc, RECT bounds, COLORREF face = C(43,61,55), COLORREF trim = C(225,187,126))
     {
@@ -838,7 +839,9 @@ namespace
             name = L"해온 · 시장 상인";
             if (fishCount > 0)
                 message = L"물고기를 판매하고 골드를 받아가세요. 가구점에서 마음에 드는 집 꾸미기 상품도 고를 수 있어요.";
-            else if (firstFishSold && !decorBought && gold >= 20)
+            else if (firstFishSold && !decorBought && gold < 145)
+                message = L"물고기를 팔아 골드를 모았군요. 몇 마리 더 잡으면 첫 가구를 살 수 있어요.";
+            else if (firstFishSold && !decorBought)
                 message = L"물고기를 팔아 번 골드로 침대, 조명, 수족관 등 원하는 인테리어를 골라보세요.";
             else if (decorBought)
                 message = L"마음에 드는 가구를 골랐군요. 골드를 모아 다른 색과 무늬도 구경해보세요.";
@@ -948,12 +951,14 @@ namespace
             for(int i=0;i<4;++i) Line(dc,x+31,y+17+i*10,x+48,y+17+i*10,offer.patternColor,1);
             break;
         case DecorKind::Lamp:
+        {
             EllipseFill(dc,x+21,y+6,x+88,y+61,C(109,105,72),C(109,105,72));
             Fill(dc,x+51,y+35,x+58,y+64,offer.trimColor); Fill(dc,x+38,y+61,x+71,y+67,offer.mainColor);
             POINT shade[]={{x+37,y+16},{x+72,y+16},{x+65,y+39},{x+44,y+39}};
             Poly(dc,shade,4,offer.mainColor,offer.trimColor);
             Fill(dc,x+47,y+20,x+62,y+33,offer.patternColor); Pixel(dc,x+54,y+45,5,offer.trimColor);
             break;
+        }
         case DecorKind::Aquarium:
             Fill(dc,x+16,y+17,x+91,y+61,C(40,105,127)); Frame(dc,x+16,y+17,x+91,y+61,offer.trimColor,3);
             Fill(dc,x+20,y+34,x+87,y+57,offer.mainColor); Fill(dc,x+22,y+30,x+86,y+34,offer.patternColor);
@@ -1004,7 +1009,7 @@ namespace
         RoundBox(dc,sellBounds.left,sellBounds.top,sellBounds.right,sellBounds.bottom,
             fishCount>0?C(102,89,53):C(66,70,59),fishCount>0?C(242,207,132):C(130,132,109),10,1);
         RECT sellText{ sellBounds.left+7,sellBounds.top+4,sellBounds.right-7,sellBounds.bottom-4 };
-        wchar_t sellLabel[48]{}; wsprintfW(sellLabel,L"물고기 판매  +%d G",fishCount*35);
+        wchar_t sellLabel[48]{}; wsprintfW(sellLabel,L"물고기 판매  +%d G",fishCount*60);
         Text(dc,fishCount>0?sellLabel:L"물고기 없음",sellText,14,FW_BOLD,
             fishCount>0?C(255,231,170):C(172,180,157),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
         const RECT closeBounds=ShopCloseBounds();
@@ -1276,7 +1281,7 @@ void WorldMode::Begin(GameSeason season)
     bobberY_ = 0;
     fishCount_ = 0;
     lastFishName_ = L"아직 없음";
-    gold_ = 240;
+    gold_ = 0;
     objectiveStep_ = 0;
     shopPage_ = 0;
     selectedOffer_ = 0;
@@ -1304,6 +1309,9 @@ void WorldMode::Update(float deltaSeconds)
     if (toastSeconds_ > 0.0f)
         toastSeconds_ = std::max(0.0f, toastSeconds_ - deltaSeconds);
 
+    if (paused_ || inventoryOpen_ || dialogueOpen_ || shopOpen_)
+        return;
+
     if (fishingState_ == FishingState::Waiting)
     {
         fishingTimer_ -= deltaSeconds;
@@ -1323,9 +1331,6 @@ void WorldMode::Update(float deltaSeconds)
             Notify(L"물고기가 지나갔어요. 다시 낚싯대를 던져보세요.");
         }
     }
-
-    if (paused_ || inventoryOpen_ || dialogueOpen_ || shopOpen_)
-        return;
 
     float dx = (keys_[3] ? 1.0f : 0.0f) - (keys_[1] ? 1.0f : 0.0f);
     float dy = (keys_[2] ? 1.0f : 0.0f) - (keys_[0] ? 1.0f : 0.0f);
@@ -1487,7 +1492,7 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
         {
             if (fishCount_ > 0)
             {
-                const int earnings = fishCount_ * 35;
+                const int earnings = fishCount_ * 60;
                 gold_ += earnings;
                 fishCount_ = 0;
                 firstFishSold_ = true;
@@ -1513,7 +1518,8 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
             gold_ -= offer.price;
             ++decorOwned_[selectedOffer_];
             decorBought_ = true;
-            objectiveStep_ = std::max(objectiveStep_, 4);
+            if (firstFishSold_)
+                objectiveStep_ = std::max(objectiveStep_, 4);
             Notify(L"구매했어요! 선택한 가구가 집 보관함에 추가됐어요.");
             return;
         }

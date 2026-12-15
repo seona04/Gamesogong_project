@@ -556,6 +556,27 @@ namespace
         }
     }
 
+    void DrawPixelScene(HDC target, float time, GameSeason season)
+    {
+        constexpr int pixelWidth = kCanvasWidth / 2;
+        constexpr int pixelHeight = kCanvasHeight / 2;
+        HDC scene = CreateCompatibleDC(target);
+        HBITMAP bitmap = CreateCompatibleBitmap(target, pixelWidth, pixelHeight);
+        HGDIOBJ oldBitmap = SelectObject(scene, bitmap);
+        SetMapMode(scene, MM_ANISOTROPIC);
+        SetWindowExtEx(scene, kCanvasWidth, kCanvasHeight, nullptr);
+        SetViewportExtEx(scene, pixelWidth, pixelHeight, nullptr);
+        SetViewportOrgEx(scene, 0, 0, nullptr);
+        DrawScene(scene, time, season);
+        SetMapMode(scene, MM_TEXT);
+        SetViewportOrgEx(scene, 0, 0, nullptr);
+        SetStretchBltMode(target, COLORONCOLOR);
+        StretchBlt(target, 0, 0, kCanvasWidth, kCanvasHeight, scene, 0, 0, pixelWidth, pixelHeight, SRCCOPY);
+        SelectObject(scene, oldBitmap);
+        DeleteObject(bitmap);
+        DeleteDC(scene);
+    }
+
     void DrawTitleLogo(HDC dc)
     {
         Fill(dc, 46, 51, 782, 221, C(30, 52, 54));
@@ -694,14 +715,12 @@ namespace
         }
     }
 
-    void DrawSeasonSelection(HDC dc, float time, int hoveredSeason, int selectedSeason)
+    void DrawSeasonSelection(HDC dc, int hoveredSeason, int selectedSeason)
     {
         const GameSeason preview = static_cast<GameSeason>(std::clamp(hoveredSeason, 0, 3));
         const GameSeason selected = static_cast<GameSeason>(std::clamp(selectedSeason, 0, 3));
         const SeasonInfo& info = InfoFor(preview);
         const SeasonInfo& selectedInfo = InfoFor(selected);
-        DrawScene(dc, time, preview);
-
         Fill(dc, 31, 28, 1246, 127, C(30, 47, 48));
         Fill(dc, 37, 23, 1240, 119, C(81, 66, 51));
         Fill(dc, 43, 29, 1234, 113, C(45, 63, 59));
@@ -771,8 +790,6 @@ namespace
     void DrawGameExplanation(HDC dc, float time, GameSeason season, int hover)
     {
         const SeasonInfo& info = InfoFor(season);
-        DrawScene(dc, time, season);
-
         Fill(dc, 31, 28, 1246, 127, C(30, 47, 48));
         Fill(dc, 37, 23, 1240, 119, C(81, 66, 51));
         Fill(dc, 43, 29, 1234, 113, C(45, 63, 59));
@@ -1042,17 +1059,19 @@ void TitleMode::Draw(HDC target, int clientWidth, int clientHeight) const
 
     if (explanationOpen_)
     {
+        DrawPixelScene(buffer, elapsedSeconds_, selectedSeason_);
         DrawGameExplanation(buffer, elapsedSeconds_, selectedSeason_, hoverControl_);
     }
     else if (seasonSelectionOpen_)
     {
         const int hoveredSeason = (hoverControl_ >= 10 && hoverControl_ <= 13)
             ? hoverControl_ - 10 : static_cast<int>(selectedSeason_);
-        DrawSeasonSelection(buffer, elapsedSeconds_, hoveredSeason, static_cast<int>(selectedSeason_));
+        DrawPixelScene(buffer, elapsedSeconds_, static_cast<GameSeason>(hoveredSeason));
+        DrawSeasonSelection(buffer, hoveredSeason, static_cast<int>(selectedSeason_));
     }
     else
     {
-        DrawScene(buffer, elapsedSeconds_, GameSeason::Summer);
+        DrawPixelScene(buffer, elapsedSeconds_, GameSeason::Summer);
         DrawTitleLogo(buffer);
         DrawMenu(buffer, hoverControl_, elapsedSeconds_);
         if (settingsOpen_)

@@ -113,6 +113,7 @@ private:
     int FruitPatchAt(int x, int y) const;
     int RollFishRarity();
     bool IsNearBuildingEntrance(int building) const;
+    void HandlePauseClick(int canvasX,int canvasY);
     NpcInteriorMode* ActiveNpcInterior();
     const NpcInteriorMode* ActiveNpcInterior() const;
     bool LoadSeasonProgress();

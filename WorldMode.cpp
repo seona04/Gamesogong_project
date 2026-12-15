@@ -2479,7 +2479,8 @@ void WorldMode::Update(float deltaSeconds)
     }
     if (insideHome_)
     {
-        houseInterior_.Update(deltaSeconds);
+        if(!paused_)
+            houseInterior_.Update(deltaSeconds);
         return;
     }
     elapsedSeconds_ += deltaSeconds;
@@ -2685,6 +2686,26 @@ void WorldMode::Notify(const wchar_t* message, float seconds)
     toastSeconds_ = seconds;
 }
 
+void WorldMode::HandlePauseClick(int canvasX,int canvasY)
+{
+    if(Inside(canvasX,canvasY,421,417,627,481))
+    {
+        paused_=false;
+        titleSaveFailed_=false;
+    }
+    else if(Inside(canvasX,canvasY,653,417,859,481))
+    {
+        if(SaveProgress())
+        {
+            titleSaveFailed_=false;
+            paused_=false;
+            returnToTitleRequested_=true;
+        }
+        else
+            titleSaveFailed_=true;
+    }
+}
+
 void WorldMode::OpenDialogue(Npc npc)
 {
     dialogueNpc_ = npc;
@@ -2793,6 +2814,13 @@ void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int c
 {
     if (insideHome_)
     {
+        if(paused_)
+        {
+            int x=0,y=0;
+            pointerOnControl_=ToCanvas(clientX,clientY,clientWidth,clientHeight,x,y) &&
+                (Inside(x,y,421,417,627,481)||Inside(x,y,653,417,859,481));
+            return;
+        }
         houseInterior_.HandleMouseMove(clientX,clientY,clientWidth,clientHeight);
         pointerOnControl_=houseInterior_.IsPointerOnControl();
         return;
@@ -2843,6 +2871,13 @@ void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int c
 
 void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int clientHeight)
 {
+    if(insideHome_ && paused_)
+    {
+        int x=0,y=0;
+        if(ToCanvas(clientX,clientY,clientWidth,clientHeight,x,y))
+            HandlePauseClick(x,y);
+        return;
+    }
     if (insideHome_)
     {
         houseInterior_.HandleMouseClick(clientX,clientY,clientWidth,clientHeight,decorOwned_);
@@ -2978,22 +3013,7 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
 
     if (paused_)
     {
-        if (Inside(x,y,421,417,627,481))
-        {
-            paused_ = false;
-            titleSaveFailed_=false;
-        }
-        else if(Inside(x,y,653,417,859,481))
-        {
-            if(SaveProgress())
-            {
-                titleSaveFailed_=false;
-                paused_=false;
-                returnToTitleRequested_=true;
-            }
-            else
-                titleSaveFailed_=true;
-        }
+        HandlePauseClick(x,y);
         return;
     }
     if (inventoryOpen_)
@@ -3230,10 +3250,32 @@ void WorldMode::HandleKeyDown(WPARAM key, bool isRepeat)
     }
     if (insideHome_)
     {
-        if (!isRepeat && key == VK_ESCAPE)
+        if(!isRepeat && key==VK_ESCAPE)
         {
-            houseInterior_.Close();
-            insideHome_=false;
+            if(paused_)
+            {
+                paused_=false;
+                titleSaveFailed_=false;
+            }
+            else
+            {
+                houseInterior_.Close();
+                insideHome_=false;
+            }
+        }
+        else if(!isRepeat && key=='E')
+        {
+            paused_=!paused_;
+            if(paused_)
+            {
+                inventoryOpen_=false;
+                dialogueOpen_=false;
+                shopOpen_=false;
+                rodUpgradeOpen_=false;
+                mapOpen_=false;
+            }
+            titleSaveFailed_=false;
+            ClearInput();
         }
         return;
     }
@@ -3338,7 +3380,31 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
         return;
     if (insideHome_)
     {
-        houseInterior_.Draw(target,clientWidth,clientHeight,decorOwned_,gold_);
+        if(!paused_)
+        {
+            houseInterior_.Draw(target,clientWidth,clientHeight,decorOwned_,gold_);
+            return;
+        }
+        HDC buffer=CreateCompatibleDC(target);
+        HBITMAP bitmap=CreateCompatibleBitmap(target,clientWidth,clientHeight);
+        HGDIOBJ oldBitmap=SelectObject(buffer,bitmap);
+        Fill(buffer,0,0,clientWidth,clientHeight,C(13,29,36));
+        houseInterior_.Draw(buffer,clientWidth,clientHeight,decorOwned_,gold_);
+        const float pauseScale=std::min(clientWidth/static_cast<float>(kCanvasWidth),
+            clientHeight/static_cast<float>(kCanvasHeight));
+        const int pauseWidth=static_cast<int>(kCanvasWidth*pauseScale);
+        const int pauseHeight=static_cast<int>(kCanvasHeight*pauseScale);
+        SetMapMode(buffer,MM_ANISOTROPIC);
+        SetWindowExtEx(buffer,kCanvasWidth,kCanvasHeight,nullptr);
+        SetViewportExtEx(buffer,pauseWidth,pauseHeight,nullptr);
+        SetViewportOrgEx(buffer,(clientWidth-pauseWidth)/2,(clientHeight-pauseHeight)/2,nullptr);
+        DrawPause(buffer,titleSaveFailed_);
+        SetMapMode(buffer,MM_TEXT);
+        SetViewportOrgEx(buffer,0,0,nullptr);
+        BitBlt(target,0,0,clientWidth,clientHeight,buffer,0,0,SRCCOPY);
+        SelectObject(buffer,oldBitmap);
+        DeleteObject(bitmap);
+        DeleteDC(buffer);
         return;
     }
     if (insideNpcBuilding_)
@@ -3353,12 +3419,12 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
         const int roomHeight=static_cast<int>(kCanvasHeight*roomScale);
         const int roomOffsetX=(clientWidth-roomWidth)/2;
         const int roomOffsetY=(clientHeight-roomHeight)/2;
+        if(const NpcInteriorMode* interior=ActiveNpcInterior())
+            interior->Draw(buffer,clientWidth,clientHeight);
         SetMapMode(buffer,MM_ANISOTROPIC);
         SetWindowExtEx(buffer,kCanvasWidth,kCanvasHeight,nullptr);
         SetViewportExtEx(buffer,roomWidth,roomHeight,nullptr);
         SetViewportOrgEx(buffer,roomOffsetX,roomOffsetY,nullptr);
-        if(const NpcInteriorMode* interior=ActiveNpcInterior())
-            interior->Draw(buffer,kCanvasWidth,kCanvasHeight);
         if(dialogueOpen_)
             DrawDialogue(buffer,dialogueNpc_,guideTalked_,fishCount_,firstFishSold_,decorBought_,gold_);
         else if(shopOpen_)

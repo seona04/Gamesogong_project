@@ -264,6 +264,40 @@ namespace
         return C(197,207,178);
     }
 
+    struct RodUpgradeInfo
+    {
+        const wchar_t* name;
+        const wchar_t* description;
+        int price;
+        int bonusPoints;
+    };
+
+    constexpr int kRodUpgradeCount = 3;
+    const RodUpgradeInfo kRodUpgrades[kRodUpgradeCount] = {
+        { L"튼튼한 릴", L"부드러운 회전축과 균형추로 줄을 안정시킵니다.", 350, 3 },
+        { L"유리섬유 낚싯대", L"가벼운 탄성과 정밀한 찌 감각을 더합니다.", 850, 5 },
+        { L"달빛 장대", L"섬의 오래된 은빛 합금으로 마지막 손질을 합니다.", 1800, 7 }
+    };
+
+    int RodRareBonus(int level)
+    {
+        int bonus = 0;
+        for (int i = 0; i < std::clamp(level, 0, kRodUpgradeCount); ++i)
+            bonus += kRodUpgrades[i].bonusPoints;
+        return bonus;
+    }
+
+    const wchar_t* RodName(int level)
+    {
+        switch (std::clamp(level,0,kRodUpgradeCount))
+        {
+        case 1: return L"튼튼한 릴 낚싯대";
+        case 2: return L"유리섬유 낚싯대";
+        case 3: return L"달빛 장대";
+        default: return L"낡은 낚싯대";
+        }
+    }
+
     enum class DecorKind { Bed, Chair, Rug, Wardrobe, Lamp, Aquarium, Table, WallArt, Curtain };
 
     struct DecorOffer
@@ -343,6 +377,19 @@ namespace
     {
         const int left = 381 + slot * 178;
         return RECT{ left, 405, left + 154, 470 };
+    }
+
+    RECT RodUpgradePanelBounds() { return RECT{ 178, 54, 1102, 666 }; }
+    RECT RodUpgradeCloseBounds() { return RECT{ 1025, 75, 1074, 124 }; }
+    RECT RodUpgradeCardBounds(int slot)
+    {
+        const int top = 160 + slot * 124;
+        return RECT{ 220, top, 1060, top + 110 };
+    }
+    RECT RodUpgradeButtonBounds(int slot)
+    {
+        const RECT card = RodUpgradeCardBounds(slot);
+        return RECT{ card.right - 206, card.top + 31, card.right - 18, card.top + 82 };
     }
 
     void Fill(HDC dc, int left, int top, int right, int bottom, COLORREF color)
@@ -1054,7 +1101,7 @@ namespace
         else if (npc == WorldMode::Npc::Dalsu)
         {
             name = L"달수 · 전 등대지기";
-            message = L"등대 불은 꺼져 있는데, 가끔 바다 위로 빛이 비치더군. 물결을 잘 살펴보게.";
+            message = L"낚싯대와 릴을 세 단계까지 손봐주지. 단단한 장비일수록 희귀한 물고기를 끌어올릴 가능성이 커진다네.";
         }
 
         RoundBox(dc,50,499,165,663,C(65,77,62),C(155,165,121),12,1);
@@ -1071,6 +1118,8 @@ namespace
             action = L"낚시 안내 듣기";
         else if (npc == WorldMode::Npc::Haeon)
             action = L"가구점 둘러보기";
+        else if (npc == WorldMode::Npc::Dalsu)
+            action = L"낚싯대 업그레이드";
 
         RoundBox(dc,771,624,1015,672,C(111,82,51),C(225,188,129),10,2);
         RECT actionRect{ 779, 626, 1008, 670 };
@@ -1081,7 +1130,8 @@ namespace
     }
 
     void DrawInventory(HDC dc, const wchar_t* fishDisplayName, int fishCount, int gold,
-        GameSeason season, const int* fruitCounts, int rareFishBonus, int rareBuffCatches, int lastFishRarity)
+        GameSeason season, const int* fruitCounts, int rodUpgradeLevel, int rareFishBonus,
+        int rareBuffCatches, int lastFishRarity)
     {
         DrawOrnatePanel(dc, RECT{ 322, 137, 960, 580 }, C(43,60,54), C(231,190,125));
         RECT title{ 381, 163, 889, 215 };
@@ -1091,19 +1141,29 @@ namespace
         RECT goldBadge{ 771,166,910,205 }; wchar_t goldText[32]{}; wsprintfW(goldText,L"%d G",gold);
         Text(dc,goldText,goldBadge,16,FW_BOLD,C(255,226,151),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
 
-        wchar_t buffText[96]{};
+        wchar_t buffText[128]{};
+        const int rodRareBonus = RodRareBonus(rodUpgradeLevel);
+        const int activeFruitBonus = rareBuffCatches > 0 ? rareFishBonus : 0;
+        const int currentRareChance = 5 + rodRareBonus + activeFruitBonus;
         if (rareBuffCatches > 0)
-            wsprintfW(buffText,L"열매 효과  ·  희귀 물고기 확률 +%d%%  ·  다음 %d회",rareFishBonus,rareBuffCatches);
+            wsprintfW(buffText,L"희귀 확률 %d%%  ·  낚싯대 +%d%%p  ·  열매 +%d%%p (%d회)",
+                currentRareChance,rodRareBonus,activeFruitBonus,rareBuffCatches);
         else
-            wsprintfW(buffText,L"열매를 클릭해 먹으면 다음 3회 낚시에 효과가 적용돼요");
+            wsprintfW(buffText,L"희귀 확률 %d%%  ·  낚싯대 +%d%%p  ·  열매를 클릭해 먹어보세요",
+                currentRareChance,rodRareBonus);
         RECT buffRect{ 365, 211, 917, 235 };
-        Text(dc,buffText,buffRect,13,FW_BOLD,rareBuffCatches>0?C(255,218,139):C(197,207,178),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+        Text(dc,buffText,buffRect,12,FW_BOLD,rareBuffCatches>0?C(255,218,139):C(197,207,178),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
 
         RoundBox(dc,381,237,535,390,C(75,76,61),C(172,153,111),10,1);
-        Line(dc, 448, 261, 488, 292, C(150, 105, 61), 4);
+        const COLORREF rodColor = rodUpgradeLevel >= 3 ? C(215,190,120) :
+            (rodUpgradeLevel == 2 ? C(94,159,157) :
+                (rodUpgradeLevel == 1 ? C(182,149,91) : C(150,105,61)));
+        Line(dc, 448, 261, 488, 292, rodColor, 4);
         Line(dc, 488, 292, 496, 356, C(227, 221, 187), 1);
+        if (rodUpgradeLevel > 0)
+            EllipseFill(dc,482,287,498,303,rodColor,C(226,204,147));
         RECT rod{ 389, 355, 527, 384 };
-        Text(dc, L"낡은 낚싯대", rod, 15, FW_NORMAL, C(232, 222, 190), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        Text(dc, RodName(rodUpgradeLevel), rod, 13, FW_BOLD, C(232, 222, 190), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
 
         RoundBox(dc,559,237,713,390,C(75,76,61),C(172,153,111),10,1);
         Fill(dc, 600, 275, 674, 331, C(121, 91, 58));
@@ -1152,6 +1212,91 @@ namespace
         RoundBox(dc,518,477,766,526,C(84,68,49),C(208,177,123),9,1);
         RECT close{ 525, 480, 759, 523 };
         Text(dc, L"닫기   ·   TAB", close, 17, FW_BOLD, C(247, 225, 184), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+    }
+
+    void DrawRodUpgrade(HDC dc, int gold, int upgradeLevel, int fruitBonus, int fruitBuffCatches)
+    {
+        const RECT panel = RodUpgradePanelBounds();
+        DrawOrnatePanel(dc,panel,C(40,57,52),C(231,190,125));
+        RECT title{ 222, 73, 762, 118 };
+        Text(dc,L"달수의 낚싯대 작업대",title,29,FW_BOLD,C(255,227,171),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+        RECT subtitle{ 225, 116, 795, 147 };
+        Text(dc,L"골드를 내고 세 단계까지 순서대로 강화할 수 있어요",subtitle,14,FW_NORMAL,C(199,211,183),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+
+        RoundBox(dc,833,83,1009,126,C(72,78,56),C(207,174,119),9,1);
+        RECT goldBadge{ 840, 85, 1002, 124 };
+        wchar_t goldText[32]{};
+        wsprintfW(goldText,L"%d G",gold);
+        Text(dc,goldText,goldBadge,17,FW_BOLD,C(255,226,151),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+        const RECT close = RodUpgradeCloseBounds();
+        RoundBox(dc,close.left,close.top,close.right,close.bottom,C(75,62,50),C(207,169,111),9,1);
+        Text(dc,L"×",close,24,FW_BOLD,C(250,224,177),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+
+        for (int stage = 0; stage < kRodUpgradeCount; ++stage)
+        {
+            const RodUpgradeInfo& upgrade = kRodUpgrades[stage];
+            const RECT card = RodUpgradeCardBounds(stage);
+            const bool purchased = stage < upgradeLevel;
+            const bool nextUpgrade = stage == upgradeLevel;
+            const COLORREF border = purchased ? C(129,174,131) : (nextUpgrade ? C(240,205,130) : C(116,132,108));
+            const COLORREF background = purchased ? C(49,72,58) : (nextUpgrade ? C(70,76,56) : C(53,64,56));
+            RoundBox(dc,card.left+3,card.top+4,card.right+3,card.bottom+4,C(29,40,38),C(29,40,38),10,1);
+            RoundBox(dc,card.left,card.top,card.right,card.bottom,background,border,10,nextUpgrade?2:1);
+            EllipseFill(dc,card.left+17,card.top+28,card.left+69,card.top+80,
+                purchased?C(92,134,91):(nextUpgrade?C(153,113,58):C(77,91,76)),border);
+            RECT levelMark{ card.left+20,card.top+30,card.left+66,card.top+78 };
+            wchar_t levelText[8]{};
+            wsprintfW(levelText,L"%d",stage+1);
+            Text(dc,levelText,levelMark,23,FW_BOLD,C(255,232,184),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+
+            RECT name{ card.left+84,card.top+10,card.right-220,card.top+37 };
+            Text(dc,upgrade.name,name,19,FW_BOLD,C(255,230,183),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+            RECT description{ card.left+84,card.top+38,card.right-220,card.top+65 };
+            Text(dc,upgrade.description,description,13,FW_NORMAL,C(206,216,190),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+            RECT bonus{ card.left+84,card.top+69,card.right-220,card.top+99 };
+            wchar_t bonusText[80]{};
+            wsprintfW(bonusText,L"희귀 물고기 확률 +%d%%p  ·  강화 후 누적 +%d%%p",
+                upgrade.bonusPoints,RodRareBonus(stage+1));
+            Text(dc,bonusText,bonus,13,FW_BOLD,C(239,205,132),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+
+            const RECT button = RodUpgradeButtonBounds(stage);
+            if (purchased)
+            {
+                RoundBox(dc,button.left,button.top,button.right,button.bottom,C(59,88,63),C(145,181,135),9,1);
+                RECT status{button.left+4,button.top+3,button.right-4,button.bottom-3};
+                Text(dc,stage==upgradeLevel-1?L"현재 장착 중":L"강화 완료",status,15,FW_BOLD,C(220,239,191),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+            }
+            else if (nextUpgrade)
+            {
+                const bool canAfford = gold >= upgrade.price;
+                RoundBox(dc,button.left,button.top,button.right,button.bottom,
+                    canAfford?C(128,91,51):C(75,72,59),canAfford?C(250,216,146):C(145,137,108),9,2);
+                RECT buyLabel{button.left+4,button.top+3,button.right-4,button.bottom-3};
+                wchar_t priceText[40]{};
+                wsprintfW(priceText,canAfford?L"강화하기  ·  %d G":L"골드 부족  ·  %d G",upgrade.price);
+                Text(dc,priceText,buyLabel,15,FW_BOLD,canAfford?C(255,236,193):C(184,184,161),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+            }
+            else
+            {
+                RoundBox(dc,button.left,button.top,button.right,button.bottom,C(56,66,57),C(104,120,98),9,1);
+                RECT status{button.left+4,button.top+3,button.right-4,button.bottom-3};
+                Text(dc,L"이전 단계 강화 필요",status,14,FW_NORMAL,C(169,181,155),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+            }
+        }
+
+        const int rodBonus = RodRareBonus(upgradeLevel);
+        const int activeFruitBonus = fruitBuffCatches>0?fruitBonus:0;
+        const int currentChance = 5 + rodBonus + activeFruitBonus;
+        RECT chance{ 226, 536, 1051, 572 };
+        wchar_t chanceText[128]{};
+        wsprintfW(chanceText,L"현재 희귀 물고기 확률 %d%%  =  기본 5%% + 낚싯대 %d%%p + 열매 %d%%p",
+            currentChance,rodBonus,activeFruitBonus);
+        Text(dc,chanceText,chance,15,FW_BOLD,C(255,222,151),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+        RECT hint{ 226, 577, 1051, 612 };
+        if (upgradeLevel >= kRodUpgradeCount)
+            Text(dc,L"낚싯대 강화가 모두 끝났어요. 달수의 손질은 강과 바다, 모든 계절 낚시에 적용됩니다.",hint,13,FW_NORMAL,C(199,211,183),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+        else
+            Text(dc,L"업그레이드는 순서대로 구매하며, 열매 효과와 함께 적용됩니다.",hint,13,FW_NORMAL,C(199,211,183),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
     }
 
     void DrawFurniturePreview(HDC dc, const DecorOffer& offer, int x, int y)
@@ -2031,6 +2176,7 @@ void WorldMode::Begin(GameSeason season)
     fishCount_ = 0;
     fishSaleValue_ = 0;
     lastFishRarity_ = 0;
+    rodUpgradeLevel_ = 0;
     for (int& count : fruitCounts_)
         count = 0;
     for (bool& harvested : fruitHarvested_)
@@ -2054,6 +2200,7 @@ void WorldMode::Begin(GameSeason season)
     inventoryOpen_ = false;
     dialogueOpen_ = false;
     shopOpen_ = false;
+    rodUpgradeOpen_ = false;
     mapOpen_ = false;
     pointerOnControl_ = false;
     dialogueAfterSale_ = false;
@@ -2072,7 +2219,7 @@ void WorldMode::Update(float deltaSeconds)
     if (fishingClickPulse_ > 0.0f)
         fishingClickPulse_ = std::max(0.0f, fishingClickPulse_ - deltaSeconds);
 
-    if (paused_ || inventoryOpen_ || dialogueOpen_ || shopOpen_ || mapOpen_)
+    if (paused_ || inventoryOpen_ || dialogueOpen_ || shopOpen_ || rodUpgradeOpen_ || mapOpen_)
         return;
 
     if (fishingState_ == FishingState::Waiting)
@@ -2222,7 +2369,7 @@ int WorldMode::RollFishRarity()
     fishRngState_ ^= fishRngState_ >> 17;
     fishRngState_ ^= fishRngState_ << 5;
     const int roll = static_cast<int>(fishRngState_ % 100u);
-    const int rareChance = 5 + rareFishBonus_;
+    const int rareChance = 5 + RodRareBonus(rodUpgradeLevel_) + rareFishBonus_;
     if (roll < rareChance)
         return 2;
     if (roll < rareChance + 25)
@@ -2258,6 +2405,7 @@ void WorldMode::OpenDialogue(Npc npc)
     dialogueNpc_ = npc;
     dialogueOpen_ = true;
     shopOpen_ = false;
+    rodUpgradeOpen_ = false;
     dialogueAfterSale_ = false;
 }
 
@@ -2374,6 +2522,8 @@ void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int c
         pointerOnControl_ = true;
     else if (mapOpen_)
         pointerOnControl_ = InsideRect(x,y,WorldMapPanel());
+    else if (rodUpgradeOpen_)
+        pointerOnControl_ = InsideRect(x,y,RodUpgradePanelBounds());
     else if (shopOpen_)
     {
         pointerOnControl_ = OfferAt(x, y, shopPage_) >= 0 ||
@@ -2400,6 +2550,28 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
     {
         if (InsideRect(x,y,WorldMapClose()) || !InsideRect(x,y,WorldMapPanel()))
             mapOpen_ = false;
+        return;
+    }
+    if (rodUpgradeOpen_)
+    {
+        if (InsideRect(x,y,RodUpgradeCloseBounds()) || !InsideRect(x,y,RodUpgradePanelBounds()))
+        {
+            rodUpgradeOpen_ = false;
+            return;
+        }
+        if (rodUpgradeLevel_ < kRodUpgradeCount &&
+            InsideRect(x,y,RodUpgradeButtonBounds(rodUpgradeLevel_)))
+        {
+            const RodUpgradeInfo& upgrade = kRodUpgrades[rodUpgradeLevel_];
+            if (gold_ < upgrade.price)
+            {
+                Notify(L"골드가 부족해요. 물고기를 팔아 골드를 모아보세요.");
+                return;
+            }
+            gold_ -= upgrade.price;
+            ++rodUpgradeLevel_;
+            return;
+        }
         return;
     }
     if (fishingState_ == FishingState::Idle && !paused_ && !inventoryOpen_ && !dialogueOpen_ && !shopOpen_ &&
@@ -2525,6 +2697,13 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
                 dialogueNpc_ = Npc::None;
                 return;
             }
+            if (dialogueNpc_ == Npc::Dalsu)
+            {
+                rodUpgradeOpen_ = true;
+                dialogueOpen_ = false;
+                dialogueNpc_ = Npc::None;
+                return;
+            }
             dialogueOpen_ = false;
             dialogueNpc_ = Npc::None;
             return;
@@ -2638,6 +2817,11 @@ void WorldMode::HandleKeyDown(WPARAM key, bool isRepeat)
         mapOpen_ = false;
         return;
     }
+    if (key == VK_ESCAPE && rodUpgradeOpen_)
+    {
+        rodUpgradeOpen_ = false;
+        return;
+    }
     if (key == VK_ESCAPE && fishingState_ != FishingState::Idle)
     {
         LeaveFishing(fishingState_ == FishingState::Caught
@@ -2653,6 +2837,7 @@ void WorldMode::HandleKeyDown(WPARAM key, bool isRepeat)
             paused_ = false;
             dialogueOpen_ = false;
             shopOpen_ = false;
+            rodUpgradeOpen_ = false;
             mapOpen_ = false;
         }
     }
@@ -2669,6 +2854,7 @@ void WorldMode::HandleKeyDown(WPARAM key, bool isRepeat)
             inventoryOpen_ = false;
             dialogueOpen_ = false;
             shopOpen_ = false;
+            rodUpgradeOpen_ = false;
             mapOpen_ = false;
         }
     }
@@ -2718,7 +2904,8 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
         DrawFishingScene(buffer,season_,fishingZone_,elapsedSeconds_,fishingState_,fishingTimer_,
             fishProgress_,lineTension_,fishingReelHeld_,fightSurgeSeconds_,fishingClickPulse_,lastFishName_,lastFishRarity_);
         if (inventoryOpen_)
-            DrawInventory(buffer,lastFishName_,fishCount_,gold_,season_,fruitCounts_,rareFishBonus_,rareBuffCatches_,lastFishRarity_);
+            DrawInventory(buffer,lastFishName_,fishCount_,gold_,season_,fruitCounts_,
+                rodUpgradeLevel_,rareFishBonus_,rareBuffCatches_,lastFishRarity_);
         if (paused_)
             DrawPause(buffer);
     }
@@ -2749,19 +2936,24 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
         {
             DrawWorldMapOverlay(buffer,season_,elapsedSeconds_,playerX_,playerY_);
         }
+        else if (rodUpgradeOpen_)
+        {
+            DrawRodUpgrade(buffer,gold_,rodUpgradeLevel_,rareFishBonus_,rareBuffCatches_);
+        }
         else
         {
-            if (!dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_)
+            if (!dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_ && !rodUpgradeOpen_)
                 DrawMiniMap(buffer,season_,elapsedSeconds_,playerX_,playerY_);
             if (dialogueOpen_)
                 DrawDialogue(buffer, dialogueNpc_, guideTalked_, fishCount_, firstFishSold_, decorBought_, gold_);
             if (inventoryOpen_)
-                DrawInventory(buffer, lastFishName_, fishCount_, gold_, season_, fruitCounts_, rareFishBonus_, rareBuffCatches_, lastFishRarity_);
+                DrawInventory(buffer, lastFishName_, fishCount_, gold_, season_, fruitCounts_,
+                    rodUpgradeLevel_,rareFishBonus_,rareBuffCatches_,lastFishRarity_);
             if (paused_)
                 DrawPause(buffer);
             if (shopOpen_)
                 DrawShop(buffer, gold_, fishCount_, fishSaleValue_, shopPage_, selectedOffer_, decorOwned_);
-            if (toastSeconds_ > 0.0f && !dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_)
+            if (toastSeconds_ > 0.0f && !dialogueOpen_ && !inventoryOpen_ && !paused_ && !shopOpen_ && !rodUpgradeOpen_)
             {
                 RoundBox(buffer,380,112,902,157,C(37,55,51),C(191,164,112),12,1);
                 RECT toast{ 390, 115, 892, 154 };

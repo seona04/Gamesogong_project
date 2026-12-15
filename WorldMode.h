@@ -58,6 +58,7 @@ private:
     int fishCount_ = 0;
     int fishSaleValue_ = 0;
     int lastFishRarity_ = 0;
+    int rodUpgradeLevel_ = 0;
     int gold_ = 0;
     int objectiveStep_ = 0;
     int shopPage_ = 0;
@@ -76,6 +77,7 @@ private:
     bool inventoryOpen_ = false;
     bool dialogueOpen_ = false;
     bool shopOpen_ = false;
+    bool rodUpgradeOpen_ = false;
     bool mapOpen_ = false;
     bool pointerOnControl_ = false;
     bool dialogueAfterSale_ = false;

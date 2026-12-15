@@ -1,4 +1,4 @@
-#include "WorldMode.h"
+﻿#include "WorldMode.h"
 
 #include <algorithm>
 #include <cmath>
@@ -8,12 +8,37 @@ namespace
 {
     constexpr int kCanvasWidth = 1280;
     constexpr int kCanvasHeight = 720;
-    constexpr int kNaruX = 590;
-    constexpr int kNaruY = 436;
-    constexpr int kHaeonX = 832;
-    constexpr int kHaeonY = 348;
-    constexpr int kDalsuX = 1090;
-    constexpr int kDalsuY = 265;
+    constexpr int kWorldWidth = 3600;
+    constexpr int kWorldHeight = 2400;
+    constexpr int kPlayerStartX = 760;
+    constexpr int kPlayerStartY = 860;
+    constexpr int kHomeX = 650;
+    constexpr int kHomeY = 755;
+    constexpr int kNaruX = 1720;
+    constexpr int kNaruY = 1040;
+    constexpr int kNaruHutX = 1570;
+    constexpr int kNaruHutY = 900;
+    constexpr int kHaeonX = 2460;
+    constexpr int kHaeonY = 1450;
+    constexpr int kMarketX = 2460;
+    constexpr int kMarketY = 1300;
+    constexpr int kDalsuX = 3070;
+    constexpr int kDalsuY = 900;
+    constexpr int kLighthouseX = 3100;
+    constexpr int kLighthouseY = 470;
+    constexpr int kDalsuHouseX = 3070;
+    constexpr int kDalsuHouseY = 780;
+
+    int RiverCenterAt(int y)
+    {
+        if (y < 0) return 2040;
+        if (y < 400) return 2040 + y / 6;
+        if (y < 800) return 2106 - (y - 400) / 4;
+        if (y < 1200) return 2006 - (y - 800) / 3;
+        if (y < 1600) return 1873 + (y - 1200) / 4;
+        if (y < 1950) return 1973 + (y - 1600) / 3;
+        return 2089 + (y - 1950) / 2;
+    }
 
     COLORREF C(BYTE r, BYTE g, BYTE b) { return RGB(r, g, b); }
 
@@ -73,6 +98,28 @@ namespace
         case GameSeason::Winter: return L"유빙망둑";
         }
         return L"봄도다리";
+    }
+
+    const wchar_t* FishForZone(GameSeason season, WorldMode::WaterZone zone)
+    {
+        if (zone == WorldMode::WaterZone::River)
+        {
+            switch (season)
+            {
+            case GameSeason::Spring: return L"벚꽃송어";
+            case GameSeason::Summer: return L"은빛 피라미";
+            case GameSeason::Autumn: return L"단풍잉어";
+            case GameSeason::Winter: return L"얼음송어";
+            }
+        }
+        switch (season)
+        {
+        case GameSeason::Spring: return L"조개돔";
+        case GameSeason::Summer: return L"푸른 참치";
+        case GameSeason::Autumn: return L"황금 농어";
+        case GameSeason::Winter: return L"설원 대구";
+        }
+        return L"은빛 피라미";
     }
 
     void Fill(HDC dc, int left, int top, int right, int bottom, COLORREF color)
@@ -279,6 +326,131 @@ namespace
             Fill(dc, x, 510, x + 10, 551, C(94, 62, 45));
             EllipseFill(dc, x - 3, 503, x + 13, 517, C(190, 145, 91), C(93, 66, 48));
         }
+    }
+
+    void DrawHouseAt(HDC dc, int x, int y, bool pot, const WorldPalette& palette)
+    {
+        const int saved = SaveDC(dc);
+        SetWindowOrgEx(dc, 300 - x, 344 - y, nullptr);
+        DrawHouse(dc, pot, palette);
+        RestoreDC(dc, saved);
+    }
+
+    void DrawMarketAt(HDC dc, int x, int y)
+    {
+        const int saved = SaveDC(dc);
+        SetWindowOrgEx(dc, 830 - x, 359 - y, nullptr);
+        DrawMarket(dc);
+        RestoreDC(dc, saved);
+    }
+
+    void DrawLighthouseAt(HDC dc, int x, int y, const WorldPalette& palette)
+    {
+        const int saved = SaveDC(dc);
+        SetWindowOrgEx(dc, 1100 - x, 260 - y, nullptr);
+        DrawLighthouse(dc, palette);
+        RestoreDC(dc, saved);
+    }
+
+    void DrawDockAt(HDC dc, int x, int y)
+    {
+        const int saved = SaveDC(dc);
+        SetWindowOrgEx(dc, 715 - x, 715 - y, nullptr);
+        DrawDock(dc);
+        RestoreDC(dc, saved);
+    }
+
+    void DrawNaruHut(HDC dc, int x, int y, const WorldPalette& palette)
+    {
+        Fill(dc, x - 92, y - 73, x + 92, y + 10, C(88, 67, 49));
+        Fill(dc, x - 83, y - 66, x + 83, y + 4, C(177, 135, 87));
+        POINT roof[] = { {x - 108,y - 55}, {x - 3,y - 119}, {x + 108,y - 55}, {x + 92,y - 45}, {x - 2,y - 101}, {x - 94,y - 44} };
+        Poly(dc, roof, static_cast<int>(std::size(roof)), C(74, 94, 83), C(48, 65, 57));
+        Fill(dc, x - 58, y - 37, x - 17, y - 4, C(91, 142, 151));
+        Frame(dc, x - 61, y - 40, x - 14, y - 1, C(232, 205, 153), 3);
+        Fill(dc, x + 18, y - 45, x + 60, y + 3, C(102, 69, 49));
+        Frame(dc, x + 14, y - 49, x + 64, y + 7, C(221, 185, 130), 3);
+        Fill(dc, x - 96, y + 6, x + 96, y + 15, C(98, 74, 53));
+        RECT sign{ x - 60, y - 94, x + 55, y - 69 };
+        Text(dc, L"강가 낚시 오두막", sign, 14, FW_BOLD, C(255, 230, 182), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        if (palette.grass == C(201, 218, 211))
+            Fill(dc, x - 104, y - 57, x + 104, y - 48, palette.snow);
+    }
+
+    void DrawDalsuHouse(HDC dc, int x, int y, const WorldPalette& palette)
+    {
+        Fill(dc, x - 111, y - 132, x + 112, y + 4, C(73, 59, 50));
+        Fill(dc, x - 99, y - 119, x + 100, y - 3, C(190, 151, 105));
+        POINT roof[] = { {x - 125,y - 111}, {x,y - 184}, {x + 125,y - 111}, {x + 107,y - 98}, {x,y - 166}, {x - 108,y - 98} };
+        Poly(dc, roof, static_cast<int>(std::size(roof)), C(66, 78, 78), C(44, 54, 53));
+        Fill(dc, x - 65, y - 96, x - 22, y - 52, C(92, 143, 153));
+        Frame(dc, x - 69, y - 100, x - 18, y - 48, C(239, 211, 162), 4);
+        Line(dc, x - 43, y - 98, x - 43, y - 51, C(226, 201, 157), 2);
+        Fill(dc, x + 15, y - 63, x + 61, y + 2, C(101, 68, 49));
+        Frame(dc, x + 11, y - 68, x + 65, y + 5, C(232, 194, 133), 4);
+        RECT sign{ x - 62, y - 146, x + 65, y - 122 };
+        Text(dc, L"달수의 등대지기 집", sign, 13, FW_BOLD, C(255, 230, 184), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        if (palette.grass == C(201, 218, 211))
+            Fill(dc, x - 118, y - 113, x + 118, y - 106, palette.snow);
+    }
+
+    void DrawRoad(HDC dc, const POINT* points, int count, COLORREF color, int width)
+    {
+        HPEN pen = CreatePen(PS_SOLID, width, color);
+        HGDIOBJ oldPen = SelectObject(dc, pen);
+        HGDIOBJ oldBrush = SelectObject(dc, GetStockObject(NULL_BRUSH));
+        Polyline(dc, points, count);
+        SelectObject(dc, oldBrush);
+        SelectObject(dc, oldPen);
+        DeleteObject(pen);
+    }
+
+    void DrawRiver(HDC dc, const WorldPalette& palette, float time)
+    {
+        const int ys[] = { -50, 260, 560, 850, 1160, 1480, 1770, 2020, 2110 };
+        POINT banks[18]{};
+        POINT water[18]{};
+        for (int i = 0; i < 9; ++i)
+        {
+            const int center = RiverCenterAt(ys[i]);
+            banks[i] = { center - 135, ys[i] };
+            water[i] = { center - 103, ys[i] };
+            banks[17 - i] = { center + 135, ys[i] };
+            water[17 - i] = { center + 103, ys[i] };
+        }
+        Poly(dc, banks, 18, palette.sand, palette.sand);
+        Poly(dc, water, 18, palette.water, palette.water);
+        for (int i = 0; i < 34; ++i)
+        {
+            const int y = (i * 71 + 75) % 2020;
+            const int center = RiverCenterAt(y);
+            const int x = center + ((i * 53) % 145) - 72;
+            const int drift = static_cast<int>(time * (i % 2 ? 15.0f : -11.0f));
+            const int waveX = center + ((x - center + drift + 160) % 160) - 80;
+            Fill(dc, waveX, y, waveX + 18 + i % 20, y + 3, i % 3 ? palette.wave : C(196, 226, 213));
+        }
+
+        for (int bridgeY : { 1160, 1630 })
+        {
+            const int center = RiverCenterAt(bridgeY);
+            Fill(dc, center - 150, bridgeY - 29, center + 150, bridgeY + 29, C(81, 56, 42));
+            Fill(dc, center - 145, bridgeY - 23, center + 145, bridgeY + 22, C(166, 119, 77));
+            for (int plank = 0; plank < 13; ++plank)
+                Line(dc, center - 137 + plank * 22, bridgeY - 20, center - 137 + plank * 22, bridgeY + 19, C(110, 77, 52), 2);
+            Line(dc, center - 150, bridgeY - 26, center + 150, bridgeY - 26, C(216, 176, 117), 4);
+            Line(dc, center - 150, bridgeY + 25, center + 150, bridgeY + 25, C(216, 176, 117), 4);
+        }
+    }
+
+    bool OnBridge(int x, int y)
+    {
+        for (int bridgeY : { 1160, 1630 })
+        {
+            const int center = RiverCenterAt(bridgeY);
+            if (std::abs(y - bridgeY) < 34 && std::abs(x - center) < 155)
+                return true;
+        }
+        return false;
     }
 
     void DrawPlayer(HDC dc, int x, int y, float time)
@@ -494,9 +666,9 @@ namespace
         DrawNaru(dc, time);
         DrawHaeon(dc, time);
         DrawDalsu(dc, time);
-        DrawNameTag(dc, kNaruX, kNaruY - 103, L"나루", C(112, 188, 174));
-        DrawNameTag(dc, kHaeonX, kHaeonY - 111, L"해온", C(223, 176, 107));
-        DrawNameTag(dc, kDalsuX, kDalsuY - 116, L"달수", C(158, 186, 208));
+        DrawNameTag(dc, kNaruX, kNaruY - 103, L"나루", C(112,188,174));
+        DrawNameTag(dc, kHaeonX, kHaeonY - 111, L"해온", C(223,176,107));
+        DrawNameTag(dc, kDalsuX, kDalsuY - 116, L"달수", C(158,186,208));
         if (objectiveStep == 0)
         {
             EllipseFill(dc, kNaruX - 9, kNaruY - 131, kNaruX + 9, kNaruY - 113, C(247, 201, 91), C(112, 77, 46));
@@ -549,14 +721,14 @@ namespace
         const wchar_t* message = L"";
         if (npc == WorldMode::Npc::Naru)
         {
-            name = L"나루 · 항구 안내인";
+            name = L"나루 · 강가 안내인";
             message = guideTalked
                 ? L"물가를 클릭해 찌를 던져보세요. 찌가 흔들리면 물가를 다시 클릭하면 돼요."
-                : L"어서 와요! 이 섬의 물고기는 계절마다 달라요. 잔잔한 바다를 클릭해 첫 낚시를 해볼까요?";
+                : L"어서 와요! 이 섬의 물고기는 계절마다 달라요. 강이나 바닷가를 클릭해 첫 낚시를 해볼까요?";
         }
         else if (npc == WorldMode::Npc::Haeon)
         {
-            name = L"해온 · 항구 상인";
+            name = L"해온 · 시장 상인";
             if (fishCount > 0)
                 message = L"잡은 물고기를 팔면 조개를 드릴게요. 모은 조개로 집을 꾸밀 물건도 살 수 있어요.";
             else if (firstFishSold && !decorBought && shells >= 20)
@@ -597,7 +769,7 @@ namespace
         Text(dc, L"닫기", closeRect, 16, FW_BOLD, C(230, 223, 193), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
     }
 
-    void DrawInventory(HDC dc, GameSeason season, int fishCount)
+    void DrawInventory(HDC dc, const wchar_t* fishDisplayName, int fishCount)
     {
         Fill(dc, 327, 153, 955, 579, C(28, 42, 43));
         Fill(dc, 335, 145, 947, 571, C(92, 69, 48));
@@ -625,7 +797,7 @@ namespace
         {
             DrawFishIcon(dc, 790, 276, C(116, 186, 187));
             RECT fishName{ 744, 333, 884, 360 };
-            Text(dc, StarterFish(season), fishName, 16, FW_BOLD, C(245, 228, 187), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+            Text(dc, fishDisplayName, fishName, 16, FW_BOLD, C(245, 228, 187), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
             RECT fishCountRect{ 744, 359, 884, 384 };
             wchar_t count[32]{};
             wsprintfW(count, L"× %d", fishCount);
@@ -641,6 +813,199 @@ namespace
         Frame(dc, 518, 477, 766, 526, C(208, 177, 123), 1);
         RECT close{ 525, 480, 759, 523 };
         Text(dc, L"닫기   ·   TAB", close, 17, FW_BOLD, C(247, 225, 184), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+    }
+
+    void DrawOpenWorldMap(HDC dc, GameSeason season, float time, int playerX, int playerY,
+        int bobberX, int bobberY, int fishCount, int objectiveStep, bool decorBought,
+        WorldMode::FishingState fishingState, int cameraX, int cameraY)
+    {
+        const WorldPalette palette = PaletteFor(season);
+        Fill(dc, 0, 0, kWorldWidth, kWorldHeight, palette.water);
+
+        POINT shore[] = { {0,0},{3590,0},{3580,330},{3525,610},{3550,880},{3490,1120},
+            {3540,1410},{3475,1670},{3500,1850},{3415,1935},{3360,2020},{3250,2075},
+            {3070,2100},{2870,2075},{2670,2125},{2420,2085},{2200,2130},{1980,2090},
+            {1750,2130},{1510,2085},{1280,2120},{1020,2075},{790,2125},{570,2080},{340,2110},{120,2070},{0,2080} };
+        Poly(dc, shore, static_cast<int>(std::size(shore)), palette.sand, palette.sand);
+        POINT island[] = { {35,20},{3545,20},{3535,330},{3480,610},{3505,880},{3445,1120},
+            {3495,1410},{3430,1650},{3450,1820},{3350,1900},{3300,1960},{3180,2000},
+            {3020,2015},{2860,1995},{2660,2040},{2430,2005},{2210,2050},{1980,2015},
+            {1750,2050},{1520,2010},{1290,2045},{1035,2005},{800,2050},{580,2010},{350,2040},{130,2005},{35,2010} };
+        Poly(dc, island, static_cast<int>(std::size(island)), palette.grass, palette.grass);
+
+        for (int y = std::max(25, cameraY - 40); y < std::min(kWorldHeight, cameraY + kCanvasHeight + 40); y += 42)
+        {
+            for (int x = std::max(25, cameraX - 40); x < std::min(kWorldWidth, cameraX + kCanvasWidth + 40); x += 48)
+            {
+                const unsigned seed = static_cast<unsigned>((x / 48) * 73856093u ^ (y / 42) * 19349663u);
+                const int px = x + static_cast<int>(seed % 23u);
+                const int py = y + static_cast<int>((seed >> 8) % 19u);
+                if (py > 1930 || std::abs(px - RiverCenterAt(py)) < 155) continue;
+                Pixel(dc, px, py, 3 + static_cast<int>((seed >> 16) % 4u), (seed & 3u) ? palette.grassLight : palette.grass);
+                if (season == GameSeason::Spring && seed % 17u == 0u) Pixel(dc, px + 7, py + 5, 4, palette.flower);
+                if (season == GameSeason::Autumn && seed % 21u == 0u) Pixel(dc, px + 6, py + 4, 4, C(215, 137, 62));
+                if (season == GameSeason::Winter && seed % 12u == 0u) Pixel(dc, px + 7, py + 3, 4, palette.snow);
+            }
+        }
+
+        const POINT westPath[] = { {390,810},{720,840},{1050,855},{1330,905},{1580,1010},{1770,1160} };
+        const POINT eastPath[] = { {1770,1160},{2080,1190},{2250,1270},{2460,1370},{2660,1260},{2780,1030},{2900,830},{3030,630} };
+        const POINT northPath[] = { {570,790},{900,690},{1280,620},{1680,620},{2070,665},{2460,720},{2780,660},{3030,630} };
+        DrawRoad(dc, westPath, static_cast<int>(std::size(westPath)), palette.path, 54);
+        DrawRoad(dc, eastPath, static_cast<int>(std::size(eastPath)), palette.path, 50);
+        DrawRoad(dc, northPath, static_cast<int>(std::size(northPath)), palette.path, 38);
+        DrawRiver(dc, palette, time);
+
+        for (int gy = std::max(90, ((cameraY - 190) / 155) * 155); gy < std::min(1940, cameraY + kCanvasHeight + 220); gy += 155)
+        {
+            for (int gx = std::max(60, ((cameraX - 190) / 175) * 175); gx < std::min(3390, cameraX + kCanvasWidth + 220); gx += 175)
+            {
+                const unsigned seed = static_cast<unsigned>((gx / 175) * 2654435761u ^ (gy / 155) * 2246822519u);
+                if (seed % 4u == 0u || gy > 1840 || std::abs(gx - RiverCenterAt(gy)) < 215) continue;
+                if (gx > 190 && gx < 470 && gy > 530 && gy < 835) continue;
+                if (gx > 1430 && gx < 1700 && gy > 750 && gy < 1040) continue;
+                if (gx > 2290 && gx < 2590 && gy > 1150 && gy < 1510) continue;
+                if (gx > 2890 && gx < 3240 && gy > 320 && gy < 990) continue;
+                DrawTree(dc, gx, gy, palette, season, ((seed >> 4) % 3u == 0u && gy < 600) ? 2 : 1);
+            }
+        }
+
+        for (int i = 0; i < 30; ++i)
+        {
+            const int x = 90 + i * 106;
+            const int y = 1990 + (i % 4) * 24;
+            if (x < 3270) EllipseFill(dc, x, y, x + 38, y + 22, C(153,143,116), C(110,105,88));
+        }
+        for (int i = 0; i < 48; ++i)
+        {
+            const int x = (i * 89 + static_cast<int>(time * 16.0f)) % kWorldWidth;
+            const int y = 2112 + (i * 47) % 250;
+            Fill(dc, x, y, x + 22 + i % 20, y + 3, i % 3 ? palette.wave : C(199,229,216));
+        }
+
+        DrawHouseAt(dc, kHomeX, kHomeY, decorBought, palette);
+        DrawNaruHut(dc, kNaruHutX, kNaruHutY, palette);
+        DrawMarketAt(dc, kMarketX, kMarketY);
+        DrawDalsuHouse(dc, kDalsuHouseX, kDalsuHouseY, palette);
+        DrawLighthouseAt(dc, kLighthouseX, kLighthouseY, palette);
+        DrawDockAt(dc, 3150, 2060);
+
+        const int dockX = RiverCenterAt(1510) - 165;
+        Fill(dc, dockX - 10, 1472, dockX + 145, 1532, C(91,60,43));
+        for (int i = 0; i < 7; ++i)
+            Fill(dc, dockX - 5 + i * 21, 1477, dockX + 12 + i * 21, 1526, i % 2 ? C(168,121,76) : C(186,137,87));
+
+        DrawNaru(dc, time);
+        DrawHaeon(dc, time);
+        DrawDalsu(dc, time);
+        DrawNameTag(dc, kNaruX, kNaruY - 103, L"나루", C(112,188,174));
+        DrawNameTag(dc, kHaeonX, kHaeonY - 111, L"해온", C(223,176,107));
+        DrawNameTag(dc, kDalsuX, kDalsuY - 116, L"달수", C(158,186,208));
+        if (objectiveStep == 0)
+        {
+            EllipseFill(dc, kNaruX - 9, kNaruY - 131, kNaruX + 9, kNaruY - 113, C(247,201,91), C(112,77,46));
+            RECT mark{ kNaruX - 8, kNaruY - 132, kNaruX + 8, kNaruY - 113 };
+            Text(dc, L"!", mark, 16, FW_BOLD, C(73,53,37), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        }
+        if (fishCount > 0 && objectiveStep == 2)
+        {
+            EllipseFill(dc, kHaeonX - 9, kHaeonY - 139, kHaeonX + 9, kHaeonY - 121, C(247,201,91), C(112,77,46));
+            RECT mark{ kHaeonX - 8, kHaeonY - 140, kHaeonX + 8, kHaeonY - 121 };
+            Text(dc, L"!", mark, 16, FW_BOLD, C(73,53,37), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        }
+        DrawPlayer(dc, playerX, playerY, time);
+        if (fishingState != WorldMode::FishingState::Idle)
+        {
+            Line(dc, playerX + 21, playerY - 38, bobberX, bobberY, C(222,218,184), 1);
+            EllipseFill(dc, bobberX - 8, bobberY - 6, bobberX + 9, bobberY + 7,
+                fishingState == WorldMode::FishingState::Bite ? C(250,194,102) : C(244,231,186), C(61,95,105));
+        }
+
+        if (season == GameSeason::Spring || season == GameSeason::Autumn || season == GameSeason::Winter)
+        {
+            for (int i = 0; i < 20; ++i)
+            {
+                const int drift = static_cast<int>(time * (season == GameSeason::Winter ? 22.0f : 13.0f));
+                const int x = cameraX + ((i * 83 + drift) % kCanvasWidth);
+                const int y = cameraY + 140 + (i * 37 + drift) % 440;
+                Pixel(dc, x, y, season == GameSeason::Winter ? 3 : 4,
+                    season == GameSeason::Spring ? palette.flower : (season == GameSeason::Autumn ? C(218,136,60) : palette.snow));
+            }
+        }
+    }
+
+    void DrawWorldControls(HDC dc)
+    {
+        RECT controls{ 365,674,925,708 };
+        Fill(dc, 359,671,931,711,C(34,52,51));
+        Frame(dc,359,671,931,711,C(142,156,126),1);
+        Text(dc,L"WASD 이동  ·  마우스 클릭 낚시/대화  ·  TAB 가방  ·  E 일시정지",controls,
+            14,FW_NORMAL,C(232,225,193),DT_SINGLELINE|DT_VCENTER|DT_CENTER);
+    }
+
+    const wchar_t* SeasonLabel(GameSeason season)
+    {
+        switch (season)
+        {
+        case GameSeason::Spring: return L"봄";
+        case GameSeason::Summer: return L"여름";
+        case GameSeason::Autumn: return L"가을";
+        case GameSeason::Winter: return L"겨울";
+        }
+        return L"봄";
+    }
+
+    void DrawOpenWorldHud(HDC dc, GameSeason season, int shells, int objectiveStep, int fishCount, int playerX, int playerY)
+    {
+        Fill(dc, 18, 16, 370, 95, C(38,54,48));
+        Fill(dc, 24, 10, 364, 88, C(75,61,45));
+        Fill(dc, 30, 16, 358, 82, C(46,66,57));
+        Frame(dc,24,10,364,88,C(224,187,126),2);
+        RECT title{ 44,19,344,51 };
+        Text(dc,L"물비늘 섬",title,23,FW_BOLD,C(255,228,176),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+        RECT seasonLabel{ 45,52,180,77 };
+        Text(dc,SeasonLabel(season),seasonLabel,15,FW_BOLD,C(202,222,181),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+        RECT fishLabel{ 190,52,338,77 };
+        wchar_t fishText[40]{};
+        wsprintfW(fishText,L"물고기 %d마리",fishCount);
+        Text(dc,fishText,fishLabel,14,FW_NORMAL,C(222,224,194),DT_SINGLELINE|DT_VCENTER|DT_RIGHT);
+
+        Fill(dc,1052,15,1253,70,C(43,57,52));
+        Frame(dc,1052,15,1253,70,C(196,163,109),1);
+        EllipseFill(dc,1067,30,1090,53,C(242,196,95),C(118,91,55));
+        RECT money{ 1097,20,1242,64 };
+        wchar_t amount[40]{};
+        wsprintfW(amount,L"%d 조개",shells);
+        Text(dc,amount,money,18,FW_BOLD,C(255,229,168),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+
+        Fill(dc,19,111,383,264,C(36,52,48));
+        Frame(dc,19,111,383,264,C(172,150,103),2);
+        RECT header{ 37,120,360,153 };
+        Text(dc,L"오늘의 여정",header,19,FW_BOLD,C(246,221,165),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+        const wchar_t* goals[] = {
+            L"강가 오두막에서 나루를 찾아 낚시를 배워보세요.",
+            L"강이나 바닷가로 가서 물을 클릭해 낚싯대를 던져보세요.",
+            L"섬 반대편 시장에 있는 해온에게 물고기를 판매하세요.",
+            L"조개를 모아 플레이어의 집을 꾸밀 장식을 구매하세요.",
+            L"물길과 해안선을 따라 섬을 자유롭게 탐험해보세요."
+        };
+        RECT goal{ 37,158,362,226 };
+        Text(dc,goals[std::clamp(objectiveStep,0,4)],goal,16,FW_NORMAL,C(223,224,193),DT_WORDBREAK|DT_LEFT|DT_VCENTER);
+
+        if (objectiveStep < 4)
+        {
+            int targetX = kNaruX, targetY = kNaruY;
+            if (objectiveStep == 1) { targetX = RiverCenterAt(1120); targetY = 1120; }
+            else if (objectiveStep == 2 || objectiveStep == 3) { targetX = kHaeonX; targetY = kHaeonY; }
+            const int dx = targetX - playerX;
+            const int dy = targetY - playerY;
+            const int distance = static_cast<int>(std::sqrt(static_cast<double>(dx * dx + dy * dy)));
+            wchar_t distanceText[64]{};
+            const wchar_t* destination = objectiveStep == 0 ? L"나루" : (objectiveStep == 1 ? L"강가" : L"해온의 시장");
+            wsprintfW(distanceText,L"목표: %s · 약 %dm",destination,distance);
+            RECT target{ 37,229,362,257 };
+            Text(dc,distanceText,target,13,FW_BOLD,C(191,213,174),DT_SINGLELINE|DT_VCENTER|DT_LEFT);
+        }
     }
 
     void DrawPause(HDC dc)
@@ -670,11 +1035,15 @@ void WorldMode::Begin(GameSeason season)
     fishingTimer_ = 0.0f;
     toastSeconds_ = 5.5f;
     toastText_ = L"물비늘섬에 도착했어요. 나루에게 말을 걸어 낚시를 배워보세요.";
-    playerX_ = 510;
-    playerY_ = 480;
+    toastText_ = L"물비늘 섬에 도착했어요. 강가 오두막의 나루를 찾아 낚시를 배워보세요.";
+    playerX_ = kPlayerStartX;
+    playerY_ = kPlayerStartY;
+    cameraX_ = 0;
+    cameraY_ = 0;
     bobberX_ = 0;
     bobberY_ = 0;
     fishCount_ = 0;
+    lastFishName_ = L"아직 없음";
     shells_ = 0;
     objectiveStep_ = 0;
     guideTalked_ = false;
@@ -686,8 +1055,10 @@ void WorldMode::Begin(GameSeason season)
     pointerOnControl_ = false;
     dialogueAfterSale_ = false;
     fishingState_ = FishingState::Idle;
+    fishingZone_ = WaterZone::None;
     dialogueNpc_ = Npc::None;
     ClearInput();
+    UpdateCamera();
 }
 
 void WorldMode::Update(float deltaSeconds)
@@ -732,17 +1103,21 @@ void WorldMode::Update(float deltaSeconds)
     const int nextX = playerX_ + static_cast<int>(dx * speed * deltaSeconds);
     const int nextY = playerY_ + static_cast<int>(dy * speed * deltaSeconds);
 
-    auto blocked = [](int x, int y)
+    auto blocked = [this](int x, int y)
     {
-        if (x < 42 || x > 1238 || y < 95 || y > 690)
+        if (x < 42 || x > kWorldWidth - 42 || y < 48 || y > kWorldHeight - 45)
             return true;
-        if (x > 184 && x < 432 && y > 168 && y < 346)
+        if (WaterAt(x, y) != WaterZone::None && !OnBridge(x, y))
             return true;
-        if (x > 724 && x < 936 && y > 224 && y < 365)
+        if (x > kHomeX - 130 && x < kHomeX + 145 && y > kHomeY - 220 && y < kHomeY + 65)
             return true;
-        if (x > 1038 && x < 1174 && y > 93 && y < 275)
+        if (x > 2250 && x < 2600 && y > 1085 && y < 1335)
             return true;
-        if (y > 560 && !(x > 629 && x < 800))
+        if (x > 1450 && x < 1685 && y > 780 && y < 930)
+            return true;
+        if (x > 2940 && x < 3200 && y > 580 && y < 790)
+            return true;
+        if (x > 2980 && x < 3210 && y > 250 && y < 520)
             return true;
         return false;
     };
@@ -750,6 +1125,7 @@ void WorldMode::Update(float deltaSeconds)
         playerX_ = nextX;
     if (!blocked(playerX_, nextY))
         playerY_ = nextY;
+    UpdateCamera();
 }
 
 bool WorldMode::ToCanvas(int clientX, int clientY, int clientWidth, int clientHeight, int& canvasX, int& canvasY) const
@@ -768,9 +1144,15 @@ bool WorldMode::ToCanvas(int clientX, int clientY, int clientWidth, int clientHe
     return true;
 }
 
-bool WorldMode::IsWater(int x, int y) const
+WorldMode::WaterZone WorldMode::WaterAt(int x, int y) const
 {
-    return y >= 580 && x >= 0 && x < kCanvasWidth;
+    const int riverCenter = RiverCenterAt(y);
+    const bool riverMouth = y >= 2090 && y < 2132 && std::abs(x - riverCenter) <= 104;
+    if (y >= 2132 || x >= 3560 || riverMouth)
+        return WaterZone::Sea;
+    if (y < 2090 && std::abs(x - riverCenter) <= 101)
+        return WaterZone::River;
+    return WaterZone::None;
 }
 
 int WorldMode::NpcAt(int x, int y) const
@@ -790,6 +1172,12 @@ bool WorldMode::IsNearNpc(Npc npc) const
     const int dx = playerX_ - x;
     const int dy = playerY_ - y;
     return dx * dx + dy * dy <= 115 * 115;
+}
+
+void WorldMode::UpdateCamera()
+{
+    cameraX_ = std::clamp(playerX_ - kCanvasWidth / 2, 0, kWorldWidth - kCanvasWidth);
+    cameraY_ = std::clamp(playerY_ - kCanvasHeight / 2, 0, kWorldHeight - kCanvasHeight);
 }
 
 void WorldMode::Notify(const wchar_t* message, float seconds)
@@ -821,7 +1209,7 @@ void WorldMode::HandleMouseMove(int clientX, int clientY, int clientWidth, int c
     else if (dialogueOpen_)
         pointerOnControl_ = Inside(x, y, 771, 624, 1207, 672);
     else
-        pointerOnControl_ = NpcAt(x, y) != 0;
+        pointerOnControl_ = NpcAt(x + cameraX_, y + cameraY_) != 0;
 }
 
 void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int clientHeight)
@@ -889,7 +1277,9 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
         return;
     }
 
-    const int npc = NpcAt(x, y);
+    const int worldX = x + cameraX_;
+    const int worldY = y + cameraY_;
+    const int npc = NpcAt(worldX, worldY);
     if (npc != 0)
     {
         const Npc selected = static_cast<Npc>(npc);
@@ -902,10 +1292,11 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
         return;
     }
 
-    if (IsWater(x, y))
+    const WaterZone zone = WaterAt(worldX, worldY);
+    if (zone != WaterZone::None)
     {
-        const int dx = x - playerX_;
-        const int dy = y - (playerY_ - 32);
+        const int dx = worldX - playerX_;
+        const int dy = worldY - (playerY_ - 32);
         if (dx * dx + dy * dy > 420 * 420)
         {
             Notify(L"물가에 조금 더 가까이 가서 낚시해보세요.");
@@ -913,15 +1304,16 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
         }
         if (fishingState_ == FishingState::Bite)
         {
-            const int bx = x - bobberX_;
-            const int by = y - bobberY_;
+            const int bx = worldX - bobberX_;
+            const int by = worldY - bobberY_;
             if (bx * bx + by * by <= 105 * 105)
             {
                 fishingState_ = FishingState::Idle;
                 fishingTimer_ = 0.0f;
                 ++fishCount_;
                 objectiveStep_ = 2;
-                const wchar_t* name = StarterFish(season_);
+                const wchar_t* name = FishForZone(season_, fishingZone_);
+                lastFishName_ = name;
                 wchar_t message[96]{};
                 wsprintfW(message, L"%s을(를) 잡았어요! TAB 키로 가방을 확인하세요.", name);
                 Notify(message, 4.0f);
@@ -930,8 +1322,9 @@ void WorldMode::HandleMouseClick(int clientX, int clientY, int clientWidth, int 
         }
         if (fishingState_ == FishingState::Idle)
         {
-            bobberX_ = x;
-            bobberY_ = y;
+            bobberX_ = worldX;
+            bobberY_ = worldY;
+            fishingZone_ = zone;
             fishingState_ = FishingState::Waiting;
             fishingTimer_ = 2.0f + static_cast<float>((static_cast<int>(elapsedSeconds_ * 3.0f) % 5)) * 0.35f;
             Notify(L"찌를 던졌어요. 물결을 살펴보며 입질을 기다리세요.");
@@ -999,14 +1392,17 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
     SetMapMode(buffer, MM_ANISOTROPIC);
     SetWindowExtEx(buffer, kCanvasWidth, kCanvasHeight, nullptr);
     SetViewportExtEx(buffer, viewWidth, viewHeight, nullptr);
+    SetViewportOrgEx(buffer, offsetX - static_cast<int>(cameraX_ * scale),
+        offsetY - static_cast<int>(cameraY_ * scale), nullptr);
+    DrawOpenWorldMap(buffer, season_, elapsedSeconds_, playerX_, playerY_, bobberX_, bobberY_,
+        fishCount_, objectiveStep_, decorBought_, fishingState_, cameraX_, cameraY_);
     SetViewportOrgEx(buffer, offsetX, offsetY, nullptr);
-
-    DrawWorld(buffer, season_, elapsedSeconds_, playerX_, playerY_, bobberX_, bobberY_,
-        fishCount_, shells_, objectiveStep_, decorBought_, fishingState_);
+    DrawOpenWorldHud(buffer, season_, shells_, objectiveStep_, fishCount_, playerX_, playerY_);
+    DrawWorldControls(buffer);
     if (dialogueOpen_)
         DrawDialogue(buffer, dialogueNpc_, guideTalked_, fishCount_, firstFishSold_, decorBought_, shells_);
     if (inventoryOpen_)
-        DrawInventory(buffer, season_, fishCount_);
+        DrawInventory(buffer, lastFishName_, fishCount_);
     if (paused_)
         DrawPause(buffer);
     if (toastSeconds_ > 0.0f && !dialogueOpen_ && !inventoryOpen_ && !paused_)

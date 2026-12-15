@@ -20,6 +20,13 @@ public:
         Bite
     };
 
+    enum class WaterZone
+    {
+        None,
+        River,
+        Sea
+    };
+
     void Begin(GameSeason season);
     void Update(float deltaSeconds);
     void Draw(HDC target, int clientWidth, int clientHeight) const;
@@ -37,6 +44,8 @@ private:
     float toastSeconds_ = 0.0f;
     int playerX_ = 500;
     int playerY_ = 480;
+    int cameraX_ = 0;
+    int cameraY_ = 0;
     int bobberX_ = 0;
     int bobberY_ = 0;
     int fishCount_ = 0;
@@ -52,13 +61,16 @@ private:
     bool pointerOnControl_ = false;
     bool dialogueAfterSale_ = false;
     FishingState fishingState_ = FishingState::Idle;
+    WaterZone fishingZone_ = WaterZone::None;
     Npc dialogueNpc_ = Npc::None;
     const wchar_t* toastText_ = L"";
+    const wchar_t* lastFishName_ = L"";
 
     bool ToCanvas(int clientX, int clientY, int clientWidth, int clientHeight, int& canvasX, int& canvasY) const;
-    bool IsWater(int x, int y) const;
+    WaterZone WaterAt(int x, int y) const;
     int NpcAt(int x, int y) const;
     bool IsNearNpc(Npc npc) const;
+    void UpdateCamera();
     void Notify(const wchar_t* message, float seconds = 3.0f);
     void OpenDialogue(Npc npc);
 };

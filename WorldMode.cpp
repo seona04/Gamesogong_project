@@ -1654,6 +1654,7 @@ namespace
                     season == GameSeason::Spring ? palette.flower : (season == GameSeason::Autumn ? C(218,136,60) : palette.snow));
             }
         }
+
     }
 
     void DrawMapHouseIcon(HDC dc, int x, int y, int scale, COLORREF wall, COLORREF roof)
@@ -3515,20 +3516,29 @@ void WorldMode::Draw(HDC target, int clientWidth, int clientHeight) const
         SetViewportOrgEx(worldBuffer, -cameraX_, -cameraY_, nullptr);
         DrawOpenWorldMap(worldBuffer, season_, elapsedSeconds_, playerX_, playerY_,
             fishCount_, objectiveStep_, decorBought_, cameraX_, cameraY_, fruitHarvested_);
+        // Restore the source bitmap to pixel coordinates before StretchBlt reads it.
         SetMapMode(worldBuffer, MM_TEXT);
+        SetWindowOrgEx(worldBuffer, 0, 0, nullptr);
         SetViewportOrgEx(worldBuffer, 0, 0, nullptr);
         SetStretchBltMode(buffer, COLORONCOLOR);
+        // StretchBlt's destination rectangle is in device pixels here. The main
+        // buffer still has a canvas transform, which would scale this rectangle a
+        // second time in large windows and shift the world under the avatar.
+        SetMapMode(buffer, MM_TEXT);
+        SetWindowOrgEx(buffer, 0, 0, nullptr);
+        SetViewportOrgEx(buffer, 0, 0, nullptr);
         StretchBlt(buffer, offsetX, offsetY, viewWidth, viewHeight,
             worldBuffer, 0, 0, kCanvasWidth, kCanvasHeight, SRCCOPY);
         SelectObject(worldBuffer, oldWorldBitmap);
         DeleteObject(worldBitmap);
         DeleteDC(worldBuffer);
 
-        // Draw the avatar on the final canvas after the world blit, using the same
-        // canvas-to-window transform as the HUD so world bitmap mapping cannot hide it.
-        const int screenPlayerX = playerX_ - cameraX_;
-        const int screenPlayerY = playerY_ - cameraY_;
-        DrawPlayer(buffer, screenPlayerX, screenPlayerY, elapsedSeconds_);
+        // Use exactly the same 1280x720-to-window transform as the world blit.
+        SetMapMode(buffer, MM_ANISOTROPIC);
+        SetWindowExtEx(buffer, kCanvasWidth, kCanvasHeight, nullptr);
+        SetViewportExtEx(buffer, viewWidth, viewHeight, nullptr);
+        SetViewportOrgEx(buffer, offsetX, offsetY, nullptr);
+        DrawPlayer(buffer, playerX_ - cameraX_, playerY_ - cameraY_, elapsedSeconds_);
 
         DrawOpenWorldHud(buffer, season_, gold_, objectiveStep_, fishCount_, playerX_, playerY_);
         DrawWorldControls(buffer);

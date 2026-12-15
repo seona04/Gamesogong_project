@@ -175,8 +175,8 @@ namespace
     RECT ShopCloseBounds() { return RECT{ 1030, 87, 1080, 137 }; }
     RECT ShopPreviousBounds() { return RECT{ 520, 101, 556, 141 }; }
     RECT ShopNextBounds() { return RECT{ 604, 101, 640, 141 }; }
-    RECT MiniMapBounds() { return RECT{ 1046, 505, 1261, 664 }; }
-    RECT MiniMapArea() { return RECT{ 1056, 514, 1251, 655 }; }
+    RECT MiniMapBounds() { return RECT{ 19, 505, 234, 664 }; }
+    RECT MiniMapArea() { return RECT{ 29, 514, 224, 655 }; }
     RECT WorldMapPanel() { return RECT{ 91, 38, 1189, 682 }; }
     RECT WorldMapArea() { return RECT{ 116, 81, 1164, 640 }; }
     RECT WorldMapClose() { return RECT{ 1118, 51, 1170, 103 }; }
@@ -1205,6 +1205,19 @@ namespace
         Fill(dc,x-scale*2,y+scale,x+scale*2,y+scale*7,accent);
     }
 
+    void DrawMapFaceIcon(HDC dc, int x, int y, int scale, COLORREF skin, COLORREF hair, COLORREF trim)
+    {
+        const int r=std::max(3,scale*8);
+        EllipseFill(dc,x-r,y-r,x+r,y+r,C(39,49,46),trim);
+        EllipseFill(dc,x-scale*5,y-scale*5,x+scale*5,y+scale*6,skin,C(75,57,46));
+        EllipseFill(dc,x-scale*6,y-scale*6,x+scale*6,y,C(54,48,40),hair);
+        Fill(dc,x-scale*5,y-scale,x-scale*2,y+scale,hair);
+        Fill(dc,x+scale*2,y-scale,x+scale*5,y+scale,hair);
+        Pixel(dc,x-scale*2,y+scale*2,std::max(1,scale*2),C(54,48,43));
+        Pixel(dc,x+scale*2,y+scale*2,std::max(1,scale*2),C(54,48,43));
+        Pixel(dc,x,y+scale*4,std::max(1,scale*2),C(158,89,70));
+    }
+
     void DrawMapMarketIcon(HDC dc, int x, int y, int scale)
     {
         EllipseFill(dc,x-12*scale,y+5*scale,x+13*scale,y+11*scale,C(47,60,49),C(47,60,49));
@@ -1227,22 +1240,29 @@ namespace
     }
 
     void DrawMapGeography(HDC dc, RECT bounds, GameSeason season, float time,
-        int playerX, int playerY, bool showLandmarks)
+        int playerX, int playerY, bool showLandmarks, bool followPlayer)
     {
         const WorldPalette palette=PaletteFor(season);
         const int boundsWidth=bounds.right-bounds.left;
         const int boundsHeight=bounds.bottom-bounds.top;
-        const float fit=std::min(boundsWidth/static_cast<float>(kWorldWidth),boundsHeight/static_cast<float>(kWorldHeight));
-        const int viewWidth=static_cast<int>(kWorldWidth*fit);
-        const int viewHeight=static_cast<int>(kWorldHeight*fit);
-        const int viewX=bounds.left+(boundsWidth-viewWidth)/2;
-        const int viewY=bounds.top+(boundsHeight-viewHeight)/2;
+        constexpr int miniMapWorldWidth=2600;
+        const int mapWindowWidth=followPlayer?miniMapWorldWidth:kWorldWidth;
+        const int mapWindowHeight=followPlayer
+            ? static_cast<int>(mapWindowWidth*boundsHeight/static_cast<float>(boundsWidth))
+            : kWorldHeight;
+        const float fit=followPlayer?1.0f:std::min(boundsWidth/static_cast<float>(kWorldWidth),boundsHeight/static_cast<float>(kWorldHeight));
+        const int viewWidth=followPlayer?boundsWidth:static_cast<int>(kWorldWidth*fit);
+        const int viewHeight=followPlayer?boundsHeight:static_cast<int>(kWorldHeight*fit);
+        const int viewX=followPlayer?bounds.left:bounds.left+(boundsWidth-viewWidth)/2;
+        const int viewY=followPlayer?bounds.top:bounds.top+(boundsHeight-viewHeight)/2;
         const int saved=SaveDC(dc);
         IntersectClipRect(dc,bounds.left,bounds.top,bounds.right,bounds.bottom);
         SetMapMode(dc,MM_ANISOTROPIC);
-        SetWindowExtEx(dc,kWorldWidth,kWorldHeight,nullptr);
+        SetWindowExtEx(dc,mapWindowWidth,mapWindowHeight,nullptr);
         SetViewportExtEx(dc,viewWidth,viewHeight,nullptr);
         SetViewportOrgEx(dc,viewX,viewY,nullptr);
+        if(followPlayer)
+            SetWindowOrgEx(dc,playerX-mapWindowWidth/2,playerY-mapWindowHeight/2,nullptr);
 
         Fill(dc,0,0,kWorldWidth,kWorldHeight,palette.water);
         POINT shore[]={{0,0},{3590,0},{3580,330},{3525,610},{3550,880},{3490,1120},
@@ -1277,17 +1297,17 @@ namespace
                     grove.x-78+leaf*52,grove.y-17+(leaf%2)*34,palette.treeLight,palette.tree);
         }
 
-        if(showLandmarks)
+        if(showLandmarks || followPlayer)
         {
-            const float worldPerPixel=kWorldWidth/static_cast<float>(viewWidth);
-            const int iconScale=std::max(1,static_cast<int>(20.0f*worldPerPixel/16.0f));
+            const float worldPerPixel=mapWindowWidth/static_cast<float>(viewWidth);
+            const int iconScale=std::max(1,static_cast<int>(worldPerPixel));
             DrawMapHouseIcon(dc,kHomeX,kHomeY,iconScale,C(224,176,111),C(116,79,55));
             DrawMapHouseIcon(dc,kNaruHutX,kNaruHutY,iconScale,C(142,188,170),C(67,95,83));
-            DrawMapPersonIcon(dc,kNaruX,kNaruY,iconScale,C(43,135,139),C(240,204,123));
+            DrawMapFaceIcon(dc,kNaruX,kNaruY,iconScale,C(226,178,130),C(80,66,52),C(91,163,155));
             DrawMapMarketIcon(dc,kMarketX,kMarketY,iconScale);
-            DrawMapPersonIcon(dc,kHaeonX,kHaeonY,iconScale,C(151,97,64),C(229,203,155));
+            DrawMapFaceIcon(dc,kHaeonX,kHaeonY,iconScale,C(238,196,151),C(153,93,63),C(213,154,105));
             DrawMapHouseIcon(dc,kDalsuHouseX,kDalsuHouseY,iconScale,C(182,159,117),C(74,86,91));
-            DrawMapPersonIcon(dc,kDalsuX,kDalsuY,iconScale,C(47,64,88),C(61,128,129));
+            DrawMapFaceIcon(dc,kDalsuX,kDalsuY,iconScale,C(225,178,137),C(58,61,67),C(91,126,157));
             const int s=iconScale;
             Fill(dc,kLighthouseX-2*s,kLighthouseY-8*s,kLighthouseX+2*s,kLighthouseY+5*s,C(226,211,173));
             POINT light[]={{kLighthouseX-5*s,kLighthouseY-6*s},{kLighthouseX,kLighthouseY-12*s},
@@ -1295,8 +1315,8 @@ namespace
             Poly(dc,light,5,C(233,218,174),C(79,76,62));
             EllipseFill(dc,kLighthouseX-2*s,kLighthouseY-10*s,kLighthouseX+2*s,kLighthouseY-6*s,C(255,224,136),C(100,82,51));
         }
-        const float worldPerPixel=kWorldWidth/static_cast<float>(viewWidth);
-        const int playerScale=std::max(1,static_cast<int>((showLandmarks?20.0f:8.0f)*worldPerPixel/16.0f));
+        const float worldPerPixel=mapWindowWidth/static_cast<float>(viewWidth);
+        const int playerScale=std::max(1,static_cast<int>((followPlayer?10.0f:20.0f)*worldPerPixel/16.0f));
         DrawMapPlayerIcon(dc,playerX,playerY,playerScale);
         RestoreDC(dc,saved);
     }
@@ -1307,7 +1327,7 @@ namespace
         DrawOrnatePanel(dc,panel,C(43,59,53),C(226,189,128));
         const RECT area=MiniMapArea();
         RoundBox(dc,area.left,area.top,area.right,area.bottom,PaletteFor(season).water,C(210,188,137),8,1);
-        DrawMapGeography(dc,area,season,time,playerX,playerY,false);
+        DrawMapGeography(dc,area,season,time,playerX,playerY,false,true);
         // A small lens glyph hints that this map can be enlarged; it uses only pictograms.
         EllipseFill(dc,panel.right-38,panel.top+12,panel.right-20,panel.top+30,C(57,73,62),C(233,197,132));
         EllipseFill(dc,panel.right-34,panel.top+16,panel.right-24,panel.top+26,C(203,224,196),C(203,224,196));
@@ -1324,7 +1344,7 @@ namespace
         const RECT area=WorldMapArea();
         RoundBox(dc,area.left-4,area.top-4,area.right+4,area.bottom+4,C(57,66,55),C(178,157,112),10,1);
         RoundBox(dc,area.left,area.top,area.right,area.bottom,PaletteFor(season).water,C(210,188,137),7,1);
-        DrawMapGeography(dc,area,season,time,playerX,playerY,true);
+        DrawMapGeography(dc,area,season,time,playerX,playerY,true,false);
 
         // Text-free compass rose and close glyph.
         const int cx=145,cy=62;

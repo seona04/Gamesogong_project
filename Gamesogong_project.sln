@@ -2,7 +2,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{BC8A1FFA-BEE3-4634-8014-F334798102B3}") = "Gamesogong_project", "Gamesogong_project.vcxproj", "{A7C11F4E-B8A9-4D4B-91D2-C07E7DE83301}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Gamesogong_project", "Gamesogong_project.vcxproj", "{A8B06EE4-2A70-4B84-B282-2FB746477621}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -10,10 +10,10 @@ Global
 		Release|x64 = Release|x64
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{A7C11F4E-B8A9-4D4B-91D2-C07E7DE83301}.Debug|x64.ActiveCfg = Debug|x64
-		{A7C11F4E-B8A9-4D4B-91D2-C07E7DE83301}.Debug|x64.Build.0 = Debug|x64
-		{A7C11F4E-B8A9-4D4B-91D2-C07E7DE83301}.Release|x64.ActiveCfg = Release|x64
-		{A7C11F4E-B8A9-4D4B-91D2-C07E7DE83301}.Release|x64.Build.0 = Release|x64
+		{A8B06EE4-2A70-4B84-B282-2FB746477621}.Debug|x64.ActiveCfg = Debug|x64
+		{A8B06EE4-2A70-4B84-B282-2FB746477621}.Debug|x64.Build.0 = Debug|x64
+		{A8B06EE4-2A70-4B84-B282-2FB746477621}.Release|x64.ActiveCfg = Release|x64
+		{A8B06EE4-2A70-4B84-B282-2FB746477621}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

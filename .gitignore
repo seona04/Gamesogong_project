@@ -1,9 +1,3 @@
 .vs/
-**/x64/
-**/Debug/
-**/Release/
-**/out/
-*.user
-*.suo
-*.VC.db
-*.VC.VC.opendb
+x64/
+Gamesogo.A8B06EE4/

@@ -8,6 +8,7 @@
 enum class TitleAction
 {
     None,
+    StartGame,
     Quit
 };
 

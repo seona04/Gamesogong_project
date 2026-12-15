@@ -1,0 +1,64 @@
+#pragma once
+
+#include "TitleMode.h"
+
+class WorldMode
+{
+public:
+    enum class Npc
+    {
+        None,
+        Naru,
+        Haeon,
+        Dalsu
+    };
+
+    enum class FishingState
+    {
+        Idle,
+        Waiting,
+        Bite
+    };
+
+    void Begin(GameSeason season);
+    void Update(float deltaSeconds);
+    void Draw(HDC target, int clientWidth, int clientHeight) const;
+    void HandleMouseMove(int clientX, int clientY, int clientWidth, int clientHeight);
+    void HandleMouseClick(int clientX, int clientY, int clientWidth, int clientHeight);
+    void HandleKeyDown(WPARAM key, bool isRepeat);
+    void HandleKeyUp(WPARAM key);
+    void ClearInput();
+    bool IsPointerOnControl() const { return pointerOnControl_; }
+
+private:
+    GameSeason season_ = GameSeason::Spring;
+    float elapsedSeconds_ = 0.0f;
+    float fishingTimer_ = 0.0f;
+    float toastSeconds_ = 0.0f;
+    int playerX_ = 500;
+    int playerY_ = 480;
+    int bobberX_ = 0;
+    int bobberY_ = 0;
+    int fishCount_ = 0;
+    int shells_ = 0;
+    int objectiveStep_ = 0;
+    bool keys_[4]{};
+    bool guideTalked_ = false;
+    bool firstFishSold_ = false;
+    bool decorBought_ = false;
+    bool paused_ = false;
+    bool inventoryOpen_ = false;
+    bool dialogueOpen_ = false;
+    bool pointerOnControl_ = false;
+    bool dialogueAfterSale_ = false;
+    FishingState fishingState_ = FishingState::Idle;
+    Npc dialogueNpc_ = Npc::None;
+    const wchar_t* toastText_ = L"";
+
+    bool ToCanvas(int clientX, int clientY, int clientWidth, int clientHeight, int& canvasX, int& canvasY) const;
+    bool IsWater(int x, int y) const;
+    int NpcAt(int x, int y) const;
+    bool IsNearNpc(Npc npc) const;
+    void Notify(const wchar_t* message, float seconds = 3.0f);
+    void OpenDialogue(Npc npc);
+};

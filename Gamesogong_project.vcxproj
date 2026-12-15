@@ -83,9 +83,11 @@
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="TitleMode.cpp" />
+    <ClCompile Include="WorldMode.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="TitleMode.h" />
+    <ClInclude Include="WorldMode.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

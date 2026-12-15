@@ -6,6 +6,7 @@
 #include <chrono>
 
 #include "TitleMode.h"
+#include "WorldMode.h"
 
 namespace
 {
@@ -16,6 +17,8 @@ namespace
     constexpr UINT_PTR kFrameTimer = 1;
 
     TitleMode g_titleMode;
+    WorldMode g_worldMode;
+    bool g_gameStarted = false;
     std::chrono::steady_clock::time_point g_previousFrame;
 
     LRESULT CALLBACK WindowProcedure(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
@@ -35,7 +38,10 @@ namespace
                 g_previousFrame = now;
                 if (deltaSeconds > 0.05f)
                     deltaSeconds = 0.05f;
-                g_titleMode.Update(deltaSeconds);
+                if (g_gameStarted)
+                    g_worldMode.Update(deltaSeconds);
+                else
+                    g_titleMode.Update(deltaSeconds);
                 InvalidateRect(window, nullptr, FALSE);
             }
             return 0;
@@ -46,8 +52,18 @@ namespace
             const int y = GET_Y_LPARAM(lParam);
             RECT client{};
             GetClientRect(window, &client);
-            g_titleMode.HandleMouseMove(x, y, client.right, client.bottom);
-            SetCursor(LoadCursorW(nullptr, g_titleMode.IsPointerOnControl() ? IDC_HAND : IDC_ARROW));
+            bool pointerOnControl = false;
+            if (g_gameStarted)
+            {
+                g_worldMode.HandleMouseMove(x, y, client.right, client.bottom);
+                pointerOnControl = g_worldMode.IsPointerOnControl();
+            }
+            else
+            {
+                g_titleMode.HandleMouseMove(x, y, client.right, client.bottom);
+                pointerOnControl = g_titleMode.IsPointerOnControl();
+            }
+            SetCursor(LoadCursorW(nullptr, pointerOnControl ? IDC_HAND : IDC_ARROW));
             return 0;
         }
 
@@ -55,14 +71,49 @@ namespace
         {
             RECT client{};
             GetClientRect(window, &client);
-            const TitleAction action = g_titleMode.HandleMouseClick(
-                GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), client.right, client.bottom);
-            if (action == TitleAction::Quit)
-                DestroyWindow(window);
+            if (g_gameStarted)
+            {
+                g_worldMode.HandleMouseClick(
+                    GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), client.right, client.bottom);
+            }
             else
-                InvalidateRect(window, nullptr, FALSE);
+            {
+                const TitleAction action = g_titleMode.HandleMouseClick(
+                    GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), client.right, client.bottom);
+                if (action == TitleAction::Quit)
+                    DestroyWindow(window);
+                else if (action == TitleAction::StartGame)
+                {
+                    g_worldMode.Begin(g_titleMode.GetSelectedSeason());
+                    g_gameStarted = true;
+                }
+            }
+            InvalidateRect(window, nullptr, FALSE);
             return 0;
         }
+
+        case WM_KEYDOWN:
+            if (g_gameStarted)
+            {
+                const bool isRepeat = (lParam & (1LL << 30)) != 0;
+                g_worldMode.HandleKeyDown(wParam, isRepeat);
+                InvalidateRect(window, nullptr, FALSE);
+                return 0;
+            }
+            break;
+
+        case WM_KEYUP:
+            if (g_gameStarted)
+            {
+                g_worldMode.HandleKeyUp(wParam);
+                InvalidateRect(window, nullptr, FALSE);
+                return 0;
+            }
+            break;
+
+        case WM_KILLFOCUS:
+            g_worldMode.ClearInput();
+            return 0;
 
         case WM_PAINT:
         {
@@ -70,7 +121,10 @@ namespace
             HDC dc = BeginPaint(window, &paint);
             RECT client{};
             GetClientRect(window, &client);
-            g_titleMode.Draw(dc, client.right, client.bottom);
+            if (g_gameStarted)
+                g_worldMode.Draw(dc, client.right, client.bottom);
+            else
+                g_titleMode.Draw(dc, client.right, client.bottom);
             EndPaint(window, &paint);
             return 0;
         }

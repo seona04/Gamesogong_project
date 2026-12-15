@@ -871,9 +871,10 @@ namespace
             hover == 20 ? C(251, 218, 151) : C(220, 183, 123), 2);
         RECT backText{ 69, 623, 343, 679 };
         Text(dc, L"계절 선택으로 돌아가기", backText, 20, FW_BOLD, C(250, 230, 191), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
-        RECT nextStep{ 390, 624, 1223, 682 };
-        Text(dc, L"실제 섬 탐험 장면은 다음 단계에서 이어집니다.", nextStep, 16, FW_NORMAL,
-            C(225, 226, 199), DT_SINGLELINE | DT_VCENTER | DT_RIGHT);
+        RECT nextStep{ 376, 624, 866, 682 };
+        Text(dc, L"안내를 확인했다면 섬으로 출발하세요.", nextStep, 16, FW_NORMAL,
+            C(225, 226, 199), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+        DrawButton(dc, RECT{ 890, 620, 1224, 682 }, L"섬으로 출발", 21, hover, time, 0);
     }
 }
 
@@ -916,6 +917,7 @@ int TitleMode::ControlAt(int x, int y) const
     if (explanationOpen_)
     {
         if (in(54, 620, 356, 682)) return 20;
+        if (in(890, 620, 1224, 682)) return 21;
         return 0;
     }
     if (seasonSelectionOpen_)
@@ -979,6 +981,10 @@ TitleAction TitleMode::HandleMouseClick(int clientX, int clientY, int clientWidt
             seasonSelectionOpen_ = true;
             previewSeason_ = selectedSeason_;
             hoverControl_ = 0;
+        }
+        else if (control == 21)
+        {
+            return TitleAction::StartGame;
         }
     }
     else if (seasonSelectionOpen_)
